@@ -58,4 +58,4 @@ jobs:
       - name: Validate Zeek scripts
         run: |
           export PATH=/opt/zeek/bin:$PATH
-          zeek -a your_script.zeek
+          zeek -a project_glass.zeek
