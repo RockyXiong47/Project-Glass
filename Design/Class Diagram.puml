@@ -1,0 +1,78 @@
+@startuml
+
+title Project Glass
+
+class View {
+    +showDashBoard()
+    +showDeviceView()
+    +showThreatBlocked()
+}
+
+class ViewModel{
+   -model:Model
+
+}
+
+class Model {
+
+}
+
+class ParserFactory {
+
+}
+
+class LogPaser {
+
+}
+
+class ZeekLogParser {
+
+}
+
+class SnortLogPaser {
+
+}
+
+object TrafficObject {
+    -sourceIP
+    -destIP
+    -port
+    -protocol
+    -time
+}
+
+class Exporter {
+
+}
+
+class JSONExporter{
+
+}
+
+class MLModelExporter{
+
+}
+
+class MLModel {
+
+}
+
+enum Directory {
+
+}
+
+View --> ViewModel
+ViewModel --> Model
+Model --> MLModel
+Model --> Exporter
+Model --> ParserFactory
+
+MLModelExporter ..|> Exporter
+JSONExporter ..|> Exporter
+
+ParserFactory --> LogPaser
+ParserFactory ..|> Directory
+LogPaser --> TrafficObject
+ZeekLogParser ..|> LogPaser
+SnortLogPaser ..|> LogPaser
+@enduml
