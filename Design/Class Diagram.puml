@@ -11,6 +11,9 @@ class View {
 class ViewModel{
    -model:Model
 
+   +userAction(input)
+   +refreshView()
+
 }
 
 class Model {
