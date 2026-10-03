@@ -14,15 +14,23 @@ class ViewModel{
 }
 
 class Model {
-
+    -mlModel: MLModel
+    -factory:ParserFactory
+    -exporter:Exporter
+    +ingestLogs()
+    +classifyTraffic()
+    +blockTraffic(ipAddress)
+    +startUp()
+    +shutDown()
+    +backup()
 }
 
 class ParserFactory {
-
+    +GetParse()
 }
 
 class LogPaser {
-
+    +parse(file):trafficObject
 }
 
 class ZeekLogParser {
@@ -42,23 +50,29 @@ object TrafficObject {
 }
 
 class Exporter {
-
+    +export(data)
 }
 
 class JSONExporter{
 
 }
 
-class MLModelExporter{
+class ModelExporter{
 
 }
 
 class MLModel {
-
+    +train(trafficSet)
+    +predict(traffic):float
 }
 
 enum Directory {
-
+    ZEEK
+    SNORT
+    EXPORT_MODEL
+    EXPORT_JSON
+    BACKUP
+    SAVESTATE
 }
 
 View --> ViewModel
@@ -67,9 +81,10 @@ Model --> MLModel
 Model --> Exporter
 Model --> ParserFactory
 
-MLModelExporter ..|> Exporter
+ModelExporter ..|> Exporter
 JSONExporter ..|> Exporter
 
+Exporter ..|> Directory
 ParserFactory --> LogPaser
 ParserFactory ..|> Directory
 LogPaser --> TrafficObject
