@@ -29,18 +29,18 @@ class Model {
 }
 
 class ParserFactory {
-    +GetParse()
+    +getParse(file)
 }
 
-class LogPaser {
-    +parse(file):trafficObject
+class LogParser {
+    +parse(file):TrafficObject
 }
 
 class ZeekLogParser {
 
 }
 
-class SnortLogPaser {
+class SnortLogParser {
 
 }
 
@@ -54,6 +54,10 @@ object TrafficObject {
 
 class Exporter {
     +export(data)
+}
+
+class ExporterFactory{
+    +getExporter(data)
 }
 
 class JSONExporter{
@@ -70,27 +74,28 @@ class MLModel {
 }
 
 enum Directory {
-    ZEEK
-    SNORT
-    EXPORT_MODEL
-    EXPORT_JSON
-    BACKUP
-    SAVESTATE
+    +ZEEK
+    +SNORT
+    +EXPORT_MODEL
+    +EXPORT_JSON
+    +BACKUP
+    +SAVESTATE
 }
 
 View --> ViewModel
 ViewModel --> Model
-Model --> MLModel
-Model --> Exporter
+Model *--> MLModel
+Model --> ExporterFactory
 Model --> ParserFactory
 
-ModelExporter ..|> Exporter
-JSONExporter ..|> Exporter
+ModelExporter --|> Exporter
+JSONExporter --|> Exporter
 
-Exporter ..|> Directory
-ParserFactory --> LogPaser
-ParserFactory ..|> Directory
-LogPaser --> TrafficObject
-ZeekLogParser ..|> LogPaser
-SnortLogPaser ..|> LogPaser
+ExporterFactory ..> Exporter
+Exporter ..> Directory
+ParserFactory ..> LogParser
+ParserFactory ..> Directory
+LogParser --> TrafficObject
+ZeekLogParser ..|> LogParser
+SnortLogParser ..|> LogParser
 @enduml
