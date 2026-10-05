@@ -45,6 +45,7 @@ class SnortLogParser {
 }
 
 object TrafficObject {
+    -deviceName
     -sourceIP
     -destIP
     -port
