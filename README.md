@@ -1,1 +1,8 @@
-Project Glass
+# Project Glass
+Rocky Xiong, Yohannis Alem, Yasir Said, Tommy Fenske
+
+## Snort Setup
+Snort3 uses lua files for configuration and to define rules. The files included with Snort are located in the /lua/ directory.
+
+### snort.lua Configuration File
+The most important of these files is the snort.lua configuration file. This file determines how the Intrusion Detection System operates. The user of our application needs to move the snort.lua file to `/usr/local/etc/snort/snort.lua`. This will need to be updated as we work on our project. For example, the "HOME_NET" should be changed to the address we want to protect.
