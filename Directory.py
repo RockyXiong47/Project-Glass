@@ -9,9 +9,6 @@ class Directory(Enum):
     EXPORT_MODEL = BASE_DIR / "export_model"
     EXPORT_LOG = BASE_DIR / "export_log"
 
-    def get_directory(self):
-        return BASE_DIR + self.name
-
 if __name__ == "__main__":
     directory = Directory.EXPORT_MODEL.value
     print(Directory.EXPORT_MODEL.value)
