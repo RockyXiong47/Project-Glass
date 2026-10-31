@@ -4,6 +4,7 @@ from pygments.lexers import tlb
 
 # Crekating a window
 if __name__ == '__main__':
+    # Create the UI
     root = tk.Tk()
 
     # (x, y) window size
@@ -66,6 +67,5 @@ if __name__ == '__main__':
     another_button = tk.Button(root, text = 'test', font =('Arial', 12))
     another_button.place(x = 200, y = 200, height =100, width = 100)
 
-    root.mainloop()
-
+    # run the UI
     root.mainloop()
