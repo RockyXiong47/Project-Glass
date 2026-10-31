@@ -30,6 +30,7 @@ class MyGui:
         self.label.pack(padx = 10, pady = 10)
 
         self.textbox = tk.Text(self.root, height = 5, font = ('Arial', 16))
+
         # shows the button presses and passes it to
         self.textbox.bind("<KeyPress>", self.short_cut)
         self.textbox.pack(padx = 10, pady = 10)
