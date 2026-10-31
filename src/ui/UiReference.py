@@ -1,7 +1,5 @@
 import tkinter as tk
 
-from pygments.lexers import tlb
-
 # Crekating a window
 if __name__ == '__main__':
     # Create the UI
