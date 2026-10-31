@@ -84,6 +84,30 @@ if __name__ == '__main__':
     # Populate the listbox
     for i in range(100):
         listbox.insert(tk.END, f"Item number {i}")
+    """Horizontal scrollbar"""
+
+    # Horizontal Scroll example
+    # 1. Create a container frame
+    Hframe = ttk.Frame(root)
+    Hframe.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+    # 2. Create the Horizontal Scrollbar at the bottom
+    Hscrollbar = ttk.Scrollbar(Hframe, orient=tk.HORIZONTAL)
+    Hscrollbar.pack(side=tk.BOTTOM, fill=tk.X)
+
+    # 3. Create the Listbox and link its horizontal command to the scrollbar
+    # Note: set 'fill=tk.BOTH' and 'expand=True' so the listbox stretches to use the frame space
+    Hlistbox = tk.Listbox(Hframe, xscrollcommand=Hscrollbar.set)
+    Hlistbox.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+    # 4. Link the scrollbar's action to the Listbox's horizontal view
+    Hscrollbar.config(command=Hlistbox.xview)
+
+    # Populate with very wide items to force horizontal scrolling
+    for i in range(5):
+        Hlistbox.insert(tk.END,
+                        f"Item {i}: This is an incredibly long line of text designed to test the horizontal scrollbar functionality.")
+
 
     # run the UI
     root.mainloop()
