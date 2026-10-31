@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import ttk
 
 # Crekating a window
 if __name__ == '__main__':
@@ -64,6 +65,25 @@ if __name__ == '__main__':
     # will place anything where x and y are, ontop of them too good for notification.
     another_button = tk.Button(root, text = 'test', font =('Arial', 12))
     another_button.place(x = 200, y = 200, height =100, width = 100)
+
+    # 1. Create a container frame for layout management
+    frame = ttk.Frame(root)
+    frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+    # 2. Create the Scrollbar
+    scrollbar = ttk.Scrollbar(frame, orient=tk.VERTICAL)
+    scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+    # 3. Create the Listbox and link its vertical command to the scrollbar
+    listbox = tk.Listbox(frame, yscrollcommand=scrollbar.set)
+    listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+    # 4. Link the scrollbar's action to the Listbox's vertical view
+    scrollbar.config(command=listbox.yview)
+
+    # Populate the listbox
+    for i in range(100):
+        listbox.insert(tk.END, f"Item number {i}")
 
     # run the UI
     root.mainloop()
