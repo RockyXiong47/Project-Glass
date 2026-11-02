@@ -1,76 +1,74 @@
 import tkinter as tk
-import tkinter.messagebox
+import queue
 
 
 class View:
-    def __init__(self):
+    def __init__(self, view_model = None):
+        self.view_model = view_model
+
+        self.traffic_queue = view_model.traffic_queue if view_model is not None else queue.Queue()
+
         self.root = tk.Tk()
-
-        self.root.geometry('1200x1200')
-
+        self.root.geometry('1200x800')
         self.root.title('Project Glass')
 
 
-        #Create Pages
-        pages = []
-        self.home_page = tk.Frame(self.root)
-        pages.append(self.home_page)
-
-        self.traffic_summery_page = tk.Frame(self.root)
-        pages.append(self.traffic_summery_page)
-
-        self.config_page = tk.Frame(self.root)
-        pages.append(self.config_page)
-
-        #Position pages on top of each other
-        for page in pages:
-            page.place(x=0, y=0, relwidth=1, relheight=1)
-
-        """Create top Menu"""
-        #Action Menu
-        self.home_menu_bar = tk.Menu(self.root)
-
-        # Option in on the top of the page
-        self.navigation_menu = tk.Menu(self.home_menu_bar, tearoff = 0)
-        self.file_menu = tk.Menu(self.home_menu_bar, tearoff = 0)
-        self.config_menu = tk.Menu(self.home_menu_bar, tearoff = 0)
-
-        #config navigation dropdown options
-        self.navigation_menu.add_command(
-            label = 'Home',
-            command = lambda: self.show_page(self.home_page))
-
-        self.navigation_menu.add_command(
-            label='Traffic Details',
-            command=lambda: self.show_page(self.traffic_summery_page))
-
-        #config config dropdown menu
-        self.config_menu.add_command(
-            label = 'Config',
-            command = lambda: self.show_page(self.config_page)
-        )
+        self.traffic_objects = []
 
 
-        self.home_menu_bar.add_cascade(label = 'Navigation', menu = self.navigation_menu)
-        self.home_menu_bar.add_cascade(label = 'File', menu = self.file_menu)
-        self.home_menu_bar.add_cascade(label = 'Config', menu = self.config_menu)
+        # Pages
+        self._create_pages()
+        self._create_menu()
 
-        self.root.config(menu = self.home_menu_bar)
-
-
-        """Initialize the Pages"""
-        #Create the pages
         self.create_home_page()
         self.create_traffic_detail_page()
+        self.create_config_page()
+        self.create_traffic_summery_page()
 
-
-        #start with home page
         self.show_page(self.home_page)
+        self.root.after(100, self._poll_queue)
 
+
+
+    def run(self):
         self.root.mainloop()
 
+    def create_back_button(self, frame):
+        tk.Button(self.traffic_detail_page, text="Black",
+                  command=lambda: self.show_page(self.home_page)
+                  ).pack(pady=10)
+        # note should later make a tracking with stack for last page for back button
+
+    def _create_pages(self):
+        self.home_page = tk.Frame(self.root)
+        self.traffic_summery_page = tk.Frame(self.root)
+        self.config_page = tk.Frame(self.root)
+        self.traffic_detail_page = tk.Frame(self.root)
+
+        for page in (self.home_page, self.traffic_summery_page,
+                     self.config_page, self.traffic_detail_page):
+            page.place(x = 0, y = 0, relwidth = 1, relheight = 1)
 
 
+    def _create_menu(self):
+        menu_bar = tk.Menu(self.root)
+
+        navigation_menu = tk.Menu(menu_bar, tearoff=0)
+        navigation_menu.add_command(label = "Home",
+                                    command = lambda: self.show_page(self.home_page))
+        navigation_menu.add_command(label = "Traffic Summery",
+                                    command = lambda: self.show_page(self.traffic_summery_page))
+
+        file_menu = tk.Menu(menu_bar, tearoff=0)
+
+        config_menu = tk.Menu(menu_bar, tearoff=0)
+        config_menu.add_command(label = "Config",
+                                command = lambda: self.show_page(self.config_page))
+
+        menu_bar.add_cascade(label = "Navigation", menu = navigation_menu)
+        menu_bar.add_cascade(label = "File", menu = file_menu)
+        menu_bar.add_cascade(label = "Config", menu = config_menu)
+        self.root.config(menu = menu_bar)
 
     def show_page(self, page):
         page.tkraise()
@@ -83,43 +81,100 @@ class View:
                  ).pack(pady = 20)
 
         # Traffic List
-        self.traffic_frame = tk.Frame(self.home_page)
-        self.traffic_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        frame = tk.Frame(self.home_page)
+        frame.pack(fill = tk.BOTH, expand = True, pady = 10, padx = 10)
 
-        self.traffic_v_scrollbar = tk.Scrollbar(self.traffic_frame, orient=tk.VERTICAL)
-        self.traffic_v_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        v_scroll =tk.Scrollbar(frame, orient = tk.VERTICAL)
+        v_scroll.pack(side = tk.RIGHT, fill = tk.Y)
+        h_scroll = tk.Scrollbar(frame, orient = tk.HORIZONTAL)
+        h_scroll.pack(side = tk.BOTTOM, fill = tk.X)
 
-        self.traffic_h_scrollbar = tk.Scrollbar(self.traffic_frame, orient=tk.HORIZONTAL)
-        self.traffic_h_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
+        self.traffic_list = tk.Listbox(frame,
+                                       yscrollcommand = v_scroll.set,
+                                       xscrollcommand = h_scroll.set,)
+        self.traffic_list.pack(side=tk.LEFT, fill = tk.BOTH, expand = True)
+        v_scroll.config(command = self.traffic_list.yview)
+        h_scroll.config(command = self.traffic_list.xview)
 
-        self.traffic_list = tk.Listbox(self.traffic_frame, yscrollcommand=self.traffic_v_scrollbar.set,
-                                       xscrollcommand=self.traffic_h_scrollbar.set)
-        self.traffic_list.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
-        self.traffic_v_scrollbar.config(command=self.traffic_list.yview)
-        self.traffic_h_scrollbar.config(command=self.traffic_list.xview)
-
-        """Change this after because this is just filler"""
-        for i in range(100):
-            self.traffic_list.insert(tk.END, f"Item number {i}")
+        self.traffic_list.bind("<Double-Button-1>", self.on_traffic_select)
 
 
     def create_traffic_detail_page(self):
-        tk.Label(self.traffic_summery_page,
+        tk.Label(self.traffic_detail_page,
                  text = "Traffic Detail",
-                 font = ("Arial", 24)
-                 ).pack(pady = 20)
+                 font = ("Arial", 24)).pack(pady = 20)
+
+        self.detail_frame = tk.Frame(self.traffic_detail_page)
+        self.detail_frame.pack(fill = tk.X, expand = True, pady = 10, padx = 10)
 
 
     def create_config_page(self):
         tk.Label(self.config_page,
                  text = "Config",
-                 font = ("Arial", 24))
+                 font = ("Arial", 24)).pack(pady = 20)
 
     def create_traffic_summery_page(self):
         tk.Label(self.traffic_summery_page,
                  text = "Traffic Summery",
-                 font = ("Arial", 24))
+                 font = ("Arial", 24)).pack(pady = 20)
+
+    def on_traffic_select(self, event):
+        selection = self.traffic_list.curselection()
+        if not selection:
+            return
+        self.show_traffic_detail(self.traffic_objects[selection[0]])
+
+
+    def show_traffic_detail(self, traffic_object):
+        for widget in self.traffic_detail_page.winfo_children():
+            widget.destroy()
+
+        for key, value in traffic_object.to_dict().items():
+            tk.Label(self.traffic_detail_page, text=f"{key}: {value}",
+                     anchor="w").pack(fill=tk.X, pady=2)
+
+        self.create_back_button(self.traffic_detail_page)
+
+        self.show_page(self.traffic_detail_page)
+
+    def add_traffic_Object(self, traffic_object):
+        self.traffic_objects.append(traffic_object)
+        self.traffic_list.insert(
+            tk.END, f"{traffic_object.source_IP} -> {traffic_object.destination_IP}")
+
+
+    def _poll_queue(self):
+        try:
+            while True:
+                self.add_traffic_Object(self.traffic_queue.get_nowait())
+        except queue.Empty:
+            pass
+        self.root.after(100, self._poll_queue)
+
 
 if __name__ == '__main__':
+    from src.object_class.TrafficObject import TrafficObject
+    import threading, time
+
+    def fake_feed():
+        for i in range(100):
+            time.sleep(1)
+            view.traffic_queue.put(TrafficObject(
+                device_name = f"device {i}", source_IP = "192.168.1.10",
+                destination_IP = f"10.0.0.{i}", port=443,
+                protocol = "TCP", time_stamp = "2026-11-01 08:30:00"
+            ))
+
+    threading.Thread(target=fake_feed, daemon=True).start()
+
     view = View()
+    view.add_traffic_Object(traffic_object = TrafficObject(
+        device_name="Device 1",
+        source_IP="192.168.1.10",
+        destination_IP="192.168.1.20",
+        port=443,
+        protocol="TCP",
+        time_stamp="2026-11-01 08:30:00"
+    ))
+
+    view.run()
