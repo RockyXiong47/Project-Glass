@@ -1,5 +1,5 @@
-import tkinter as tk
 import queue
+import tkinter as tk
 
 
 class View:
@@ -153,8 +153,10 @@ class View:
 
 
 if __name__ == '__main__':
+    import threading
+    import time
+
     from src.object_class.TrafficObject import TrafficObject
-    import threading, time
 
     def fake_feed():
         for i in range(100):
