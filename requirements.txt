@@ -1,3 +1,4 @@
 pytest
 ruff
 customtkinter
+scikit-learn
