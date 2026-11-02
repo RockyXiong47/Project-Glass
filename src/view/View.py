@@ -3,6 +3,7 @@ import tkinter as tk
 
 
 class View:
+    # holds all the pages and initializes them.
     def __init__(self, view_model = None):
         self.view_model = view_model
 
@@ -29,16 +30,18 @@ class View:
         self.root.after(100, self._poll_queue)
 
 
-
+    # starts the view
     def run(self):
         self.root.mainloop()
 
+    # creates a back button so we don't have to repeat it over and over again
     def create_back_button(self, frame):
         tk.Button(self.traffic_detail_page, text="Black",
                   command=lambda: self.show_page(self.home_page)
                   ).pack(pady=10)
         # note should later make a tracking with stack for last page for back button
 
+    # initialzies the page frames
     def _create_pages(self):
         self.home_page = tk.Frame(self.root)
         self.traffic_summery_page = tk.Frame(self.root)
@@ -49,7 +52,7 @@ class View:
                      self.config_page, self.traffic_detail_page):
             page.place(x = 0, y = 0, relwidth = 1, relheight = 1)
 
-
+    # the top menu containing simple things
     def _create_menu(self):
         menu_bar = tk.Menu(self.root)
 
@@ -70,10 +73,11 @@ class View:
         menu_bar.add_cascade(label = "Config", menu = config_menu)
         self.root.config(menu = menu_bar)
 
+    # will display the page we put in the argument
     def show_page(self, page):
         page.tkraise()
 
-    # Home Page
+    # initializes the Home Page
     def create_home_page(self):
         tk.Label(self.home_page,
                  text = "Project Glass - Home",
@@ -98,7 +102,7 @@ class View:
 
         self.traffic_list.bind("<Double-Button-1>", self.on_traffic_select)
 
-
+    #initializes the traffic detail page
     def create_traffic_detail_page(self):
         tk.Label(self.traffic_detail_page,
                  text = "Traffic Detail",
@@ -107,24 +111,26 @@ class View:
         self.detail_frame = tk.Frame(self.traffic_detail_page)
         self.detail_frame.pack(fill = tk.X, expand = True, pady = 10, padx = 10)
 
-
+    """to be developed we don't have a concrete config idea yet"""
     def create_config_page(self):
         tk.Label(self.config_page,
                  text = "Config",
                  font = ("Arial", 24)).pack(pady = 20)
 
+    """to be developed and put where traffic generally gos and come from"""
     def create_traffic_summery_page(self):
         tk.Label(self.traffic_summery_page,
                  text = "Traffic Summery",
                  font = ("Arial", 24)).pack(pady = 20)
 
+    # allows for list select
     def on_traffic_select(self, event):
         selection = self.traffic_list.curselection()
         if not selection:
             return
         self.show_traffic_detail(self.traffic_objects[selection[0]])
 
-
+    #gets all the details from the traffic object selected
     def show_traffic_detail(self, traffic_object):
         for widget in self.traffic_detail_page.winfo_children():
             widget.destroy()
@@ -137,12 +143,14 @@ class View:
 
         self.show_page(self.traffic_detail_page)
 
+    # will add object into the object list and the traffic display list
     def add_traffic_Object(self, traffic_object):
         self.traffic_objects.append(traffic_object)
         self.traffic_list.insert(
             tk.END, f"{traffic_object.source_IP} -> {traffic_object.destination_IP}")
 
 
+    # Checks to see if there are any objects being added to the list and adds them into the view
     def _poll_queue(self):
         try:
             while True:

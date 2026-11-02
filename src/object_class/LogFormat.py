@@ -1,8 +1,6 @@
 from enum import Enum
 
 
-from enum import Enum
-
 class Zeek_log_json(Enum):
     # Common fields
     ts = "ts"
