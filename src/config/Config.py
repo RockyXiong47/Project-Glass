@@ -30,3 +30,10 @@ class Config:
         data["log_level"] = data["log_level"]
         data["monitored_devices"] = data["monitored_devices"]
         return cls(**data)
+
+
+    def set_zeek_log_dir(self, zeek_log_dir: Path) -> None:
+        self.zeek_log_dir = zeek_log_dir
+
+    def set_snort_log_dir(self, snort_log_dir: Path) -> None:
+        self.snort_log_dir = snort_log_dir
