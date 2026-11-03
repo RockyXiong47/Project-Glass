@@ -179,7 +179,7 @@ if __name__ == '__main__':
 
     view = View()
     view.add_traffic_Object(traffic_object = TrafficObject(
-        device_name="Device 1",
+        device_name = "device1", # this shouldn't do anything yet
         source_IP="192.168.1.10",
         destination_IP="192.168.1.20",
         port=443,
