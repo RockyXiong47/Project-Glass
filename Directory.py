@@ -6,6 +6,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 #Directory enum will hold the directory paths that is going to be used to store and read logs
 class Directory(Enum):
 
+    BASE_DIRECTORY = BASE_DIR
+    CONFIG = BASE_DIR / 'export_config'
     EXPORT_MODEL = BASE_DIR / "export_model"
     EXPORT_LOG = BASE_DIR / "export_log"
 
