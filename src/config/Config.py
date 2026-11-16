@@ -37,3 +37,14 @@ class Config:
 
     def set_snort_log_dir(self, snort_log_dir: Path) -> None:
         self.snort_log_dir = snort_log_dir
+
+    def to_dict(self) -> dict:
+        return {
+            "zeek_log_dir": self.zeek_log_dir,
+            "snort_log_dir": self.snort_log_dir,
+            "poll_interval_seconds": self.poll_interval_seconds,
+            "confidence_threshold": self.confidence_threshold,
+            "auto_block": self.auto_block,
+            "log_level": self.log_level,
+            "monitored_devices": self.monitored_devices,
+        }
