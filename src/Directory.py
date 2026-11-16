@@ -11,6 +11,18 @@ class Directory(Enum):
     EXPORT_MODEL = BASE_DIR / "export_model"
     EXPORT_LOG = BASE_DIR / "export_log"
 
+    def _create_directory(self):
+        Path(self.value).mkdir(parents=True, exist_ok=True)
+
+    # this makes sure that you get a working directory, and it will create a directory for you
+    def get_dir(self):
+        self._create_directory()
+        return self.value
+
+
+
+
 if __name__ == "__main__":
     directory = Directory.EXPORT_MODEL.value
     print(Directory.EXPORT_MODEL.value)
+    print(Directory.BASE_DIRECTORY.value)
