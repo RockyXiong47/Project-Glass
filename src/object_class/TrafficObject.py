@@ -12,6 +12,7 @@ class TrafficObject:
         self.port = port
         self.protocol = protocol
         self.time_stamp = time_stamp
+        self.anomaly_score = 0.0 # maybe remove but i don't know
 
     # to allow for JSON exporting
     def to_dict(self):
@@ -21,5 +22,12 @@ class TrafficObject:
             "destination_IP": self.destination_IP,
             "port": self.port,
             "protocol": self.protocol,
-            "time_stamp": self.time_stamp
+            "time_stamp": self.time_stamp,
+            "anomaly_score": self.anomaly_score,
         }
+
+    def attach_device_name(self, device_name):
+        self.device_name = device_name
+
+    def set_anomaly_score(self, anomaly_score):
+        self.anomaly_score = anomaly_score

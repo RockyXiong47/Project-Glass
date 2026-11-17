@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 
-
 class JsonParser:
     @staticmethod
     def parse(file_name:str | Path):

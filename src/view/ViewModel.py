@@ -9,3 +9,11 @@ test_traffic = TrafficObject(
     time_stamp = "2026-11-01 08:30:00"
 )
 
+
+class ViewModel:
+
+    def __init__(self):
+        self.traffic_objects = []
+        self.zeek_directory = None
+        self.snort_directory = None
+

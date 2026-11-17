@@ -8,8 +8,9 @@ class Directory(Enum):
 
     BASE_DIRECTORY = BASE_DIR
     CONFIG = BASE_DIR / 'export_config'
-    EXPORT_MODEL = BASE_DIR / "export_model"
+    EXPORT_MODEL = BASE_DIR / "model"
     EXPORT_LOG = BASE_DIR / "export_log"
+
 
     def _create_directory(self):
         Path(self.value).mkdir(parents=True, exist_ok=True)
@@ -18,6 +19,7 @@ class Directory(Enum):
     def get_dir(self):
         self._create_directory()
         return self.value
+
 
 
 
