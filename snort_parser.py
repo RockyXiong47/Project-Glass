@@ -33,8 +33,16 @@ FAST_LINE = re.compile(
 )
 
 # alert_json fields that get their own place in the output, not under "details".
-COMMON_JSON_FIELDS = {"timestamp", "proto", "src_addr", "src_port", "src_ap",
-                      "dst_addr", "dst_port", "dst_ap"}
+COMMON_JSON_FIELDS = {
+    "timestamp",
+    "proto",
+    "src_addr",
+    "src_port",
+    "src_ap",
+    "dst_addr",
+    "dst_port",
+    "dst_ap",
+}
 
 
 def to_int(value):
@@ -108,8 +116,15 @@ def parse_timestamp(raw, default_year):
     # Fractions of a second are optional.
     time_format = "%H:%M:%S.%f" if "." in time_part else "%H:%M:%S"
     moment = datetime.strptime(time_part, time_format)
-    return datetime(year, int(pieces[0]), int(pieces[1]), moment.hour, moment.minute,
-                    moment.second, moment.microsecond).isoformat()
+    return datetime(
+        year,
+        int(pieces[0]),
+        int(pieces[1]),
+        moment.hour,
+        moment.minute,
+        moment.second,
+        moment.microsecond,
+    ).isoformat()
 
 
 def parse_fast(line, default_year):
@@ -145,8 +160,10 @@ def parse_fast(line, default_year):
 
     return {
         "timestamp": parse_timestamp(match["ts"], default_year),
-        "src_ip": src_ip, "src_port": src_port,
-        "dst_ip": dst_ip, "dst_port": dst_port,
+        "src_ip": src_ip,
+        "src_port": src_port,
+        "dst_ip": dst_ip,
+        "dst_port": dst_port,
         "protocol": match["proto"].lower(),
         "details": details,
     }
@@ -181,9 +198,13 @@ def parse_json_line(line, default_year):
     timestamp, protocol = entry.get("timestamp"), entry.get("proto")
     has_timestamp = isinstance(timestamp, str)
     return {
-        "timestamp": parse_timestamp(timestamp, default_year) if has_timestamp else None,
-        "src_ip": src_ip, "src_port": src_port,
-        "dst_ip": dst_ip, "dst_port": dst_port,
+        "timestamp": parse_timestamp(timestamp, default_year)
+        if has_timestamp
+        else None,
+        "src_ip": src_ip,
+        "src_port": src_port,
+        "dst_ip": dst_ip,
+        "dst_port": dst_port,
         "protocol": protocol.lower() if isinstance(protocol, str) else None,
         "details": {k: v for k, v in entry.items() if k not in COMMON_JSON_FIELDS},
     }
@@ -225,8 +246,12 @@ def main():
     parser = argparse.ArgumentParser(description="Convert a Snort alert log to JSON.")
     parser.add_argument("log", help="the Snort log file")
     parser.add_argument("-o", "--output", required=True, help="JSON file to write")
-    parser.add_argument("--year", type=int, default=datetime.now().year,
-                        help="year for timestamps without one (default: this year)")
+    parser.add_argument(
+        "--year",
+        type=int,
+        default=datetime.now().year,
+        help="year for timestamps without one (default: this year)",
+    )
     args = parser.parse_args()
 
     try:
@@ -235,8 +260,10 @@ def main():
 
         # If every line failed, the file probably isn't a supported Snort log.
         if bad_lines and not records:
-            print(f"error: no lines could be parsed; line {bad_lines[0][0]}: {bad_lines[0][1]}",
-                  file=sys.stderr)
+            print(
+                f"error: no lines could be parsed; line {bad_lines[0][0]}: {bad_lines[0][1]}",
+                file=sys.stderr,
+            )
             return 1
 
         with open(args.output, "w", encoding="utf-8") as out:
@@ -245,7 +272,9 @@ def main():
         print(f"error: {error}", file=sys.stderr)
         return 1
 
-    print(f"Wrote {len(records)} records to {args.output}; bad lines skipped: {len(bad_lines)}")
+    print(
+        f"Wrote {len(records)} records to {args.output}; bad lines skipped: {len(bad_lines)}"
+    )
     if bad_lines:
         print(f"First bad line {bad_lines[0][0]}: {bad_lines[0][1]}")
     return 0

@@ -1,0 +1,62 @@
+[
+  {
+    "timestamp": "2026-11-02T18:08:52.162130",
+    "src_ip": "127.0.0.1",
+    "src_port": 49046,
+    "dst_ip": "127.0.0.1",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "details": {
+      "uid": "CAbc123",
+      "service": "http",
+      "duration": 0.004512,
+      "orig_bytes": 78,
+      "resp_bytes": 512,
+      "conn_state": "SF",
+      "local_orig": true,
+      "history": "ShADadFf",
+      "tunnel_parents": [],
+      "log": "conn"
+    }
+  },
+  {
+    "timestamp": "2026-11-02T18:08:52.167187",
+    "src_ip": "127.0.0.1",
+    "src_port": 49048,
+    "dst_ip": "127.0.0.1",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "details": {
+      "uid": "CDef456",
+      "service": null,
+      "duration": null,
+      "orig_bytes": null,
+      "resp_bytes": null,
+      "conn_state": "S0",
+      "local_orig": true,
+      "history": "S",
+      "tunnel_parents": [],
+      "log": "conn"
+    }
+  },
+  {
+    "timestamp": "2026-11-02T18:08:53.001000",
+    "src_ip": "10.0.0.5",
+    "src_port": 53122,
+    "dst_ip": "8.8.8.8",
+    "dst_port": 53,
+    "protocol": "udp",
+    "details": {
+      "uid": "CGhi789",
+      "service": "dns",
+      "duration": 0.021,
+      "orig_bytes": 40,
+      "resp_bytes": 56,
+      "conn_state": "SF",
+      "local_orig": false,
+      "history": "Dd",
+      "tunnel_parents": [],
+      "log": "conn"
+    }
+  }
+]
