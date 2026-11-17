@@ -1,0 +1,12 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	conn
+#open	2026-11-02-12-08-52
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	local_orig	history	tunnel_parents
+#types	time	string	addr	port	addr	port	enum	string	interval	count	count	string	bool	string	set[string]
+1793642932.162130	CAbc123	127.0.0.1	49046	127.0.0.1	8080	tcp	http	0.004512	78	512	SF	T	ShADadFf	(empty)
+1793642932.167187	CDef456	127.0.0.1	49048	127.0.0.1	8080	tcp	-	-	-	-	S0	T	S	(empty)
+1793642933.001000	CGhi789	10.0.0.5	53122	8.8.8.8	53	udp	dns	0.021000	40	56	SF	F	Dd	(empty)
+#close	2026-11-02-12-09-00

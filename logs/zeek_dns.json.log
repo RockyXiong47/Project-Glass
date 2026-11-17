@@ -1,0 +1,2 @@
+{"ts":1793642932.162130,"uid":"CAbc123","id.orig_h":"127.0.0.1","id.orig_p":49046,"id.resp_h":"127.0.0.1","id.resp_p":8080,"proto":"tcp","service":"http","conn_state":"SF"}
+{"_path":"dns","ts":"2026-11-02T18:08:53.001Z","uid":"CGhi789","id":{"orig_h":"10.0.0.5","orig_p":53122,"resp_h":"8.8.8.8","resp_p":53},"proto":"udp","query":"example.com","answers":["93.184.216.34"]}
