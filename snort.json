@@ -1,0 +1,41 @@
+[
+  {
+    "timestamp": "2026-11-02T12:08:52.162130",
+    "src_ip": "127.0.0.1",
+    "src_port": 49046,
+    "dst_ip": "127.0.0.1",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "details": {
+      "rule": "1:1000002:1",
+      "msg": "Test connection to port 8080",
+      "priority": 0
+    }
+  },
+  {
+    "timestamp": "2026-11-02T12:08:52.167187",
+    "src_ip": "127.0.0.1",
+    "src_port": 49048,
+    "dst_ip": "127.0.0.1",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "details": {
+      "rule": "1:1000002:1",
+      "msg": "Test connection to port 8080",
+      "priority": 0
+    }
+  },
+  {
+    "timestamp": "2026-11-02T12:08:52.172148",
+    "src_ip": "127.0.0.1",
+    "src_port": 49050,
+    "dst_ip": "127.0.0.1",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "details": {
+      "rule": "1:1000002:1",
+      "msg": "Test connection to port 8080",
+      "priority": 0
+    }
+  }
+]
