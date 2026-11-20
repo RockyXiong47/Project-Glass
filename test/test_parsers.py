@@ -10,8 +10,7 @@ from pathlib import Path
 
 import pytest
 
-import snort_parser
-import zeek_parser
+from src.parser_exporter import snort_parser, zeek_parser
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "logs"
@@ -244,9 +243,9 @@ def test_zeek_local_time_has_no_time_zone():
     assert not timestamp.endswith("Z")
 
 
-@pytest.mark.parametrize("name", ["zeek_conn.log", "zeek_dns.json.log"])
-def test_zeek_sample_logs_parse_cleanly(name):
-    with open(LOGS / name, encoding="utf-8") as handle:
+@pytest.mark.parametrize("path", [ROOT / "test_zeek.txt", LOGS / "zeek_dns.json.log"])
+def test_zeek_sample_logs_parse_cleanly(path):
+    with open(path, encoding="utf-8") as handle:
         records, bad_lines = zeek_parser.parse_lines(handle, use_utc=True)
 
     assert bad_lines == []
@@ -261,14 +260,12 @@ def test_zeek_sample_logs_parse_cleanly(name):
 
 
 @pytest.mark.parametrize(
-    ("module", "log_name"),
-    [(snort_parser, "alert_fast.txt"), (zeek_parser, "zeek_conn.log")],
+    ("module", "log_path"),
+    [(snort_parser, LOGS / "alert_fast.txt"), (zeek_parser, ROOT / "test_zeek.txt")],
 )
-def test_command_line_writes_json(module, log_name, tmp_path, monkeypatch, capsys):
+def test_command_line_writes_json(module, log_path, tmp_path, monkeypatch, capsys):
     output = tmp_path / "out.json"
-    monkeypatch.setattr(
-        sys, "argv", ["parser", str(LOGS / log_name), "-o", str(output)]
-    )
+    monkeypatch.setattr(sys, "argv", ["parser", str(log_path), "-o", str(output)])
 
     assert module.main() == 0
     assert len(json.loads(output.read_text(encoding="utf-8"))) == 3
