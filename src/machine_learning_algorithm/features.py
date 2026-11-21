@@ -1,115 +1,88 @@
-"""Turn parsed Zeek connection records into numbers the ML models can learn from.
-
-The models train on Zeek's conn.log, which has one line per network connection.
-zeek_parser.py converts each line into a record like this:
-
-    {"src_ip": "192.168.10.5", "dst_port": 443, "protocol": "tcp",
-     "details": {"duration": 0.42, "orig_bytes": 742, "resp_bytes": 4821,
-                 "orig_pkts": 9, "resp_pkts": 11, "conn_state": "SF", ...}}
-
-extract_features() turns a list of those records into a 2-D NumPy array, one row
-per connection and one column per entry in FEATURE_NAMES.
-"""
-
+import ipaddress
 import math
+from collections import defaultdict
+from datetime import datetime
 
-import numpy as np
+FEATURE_NAMES = [
+    "connections",        # how busy the device was in this window
+    "unique_dst_ips",     # how many different hosts it talked to
+    "unique_dst_ports",   # how many different ports it hit (port scans spike this)
+    "tcp_ratio",
+    "udp_ratio",
+    "private_dst_ratio",  # share of traffic that stayed on the local network
+    "outgoing_connections",
+    "incoming_connections",
+    "outgoing_ration",
+    "incoming_ration",
+]
 
-# How much data and how many packets went each way, and how long it lasted.
-NUMERIC_FIELDS = (
-    "duration",
-    "orig_bytes",
-    "resp_bytes",
-    "orig_pkts",
-    "resp_pkts",
-    "missed_bytes",
-)
-
-# Transport protocols get one 0/1 column each.
-PROTOCOLS = ("tcp", "udp", "icmp")
-
-# Zeek connection states that matter most for spotting attacks:
-#   SF   - normal connection, opened and closed cleanly
-#   S0   - SYN sent, no reply (typical of port scans)
-#   REJ  - connection refused
-#   RSTO / RSTR - reset by the sender / receiver
-#   OTH  - no handshake seen (mid-stream traffic)
-CONN_STATES = ("SF", "S0", "REJ", "RSTO", "RSTR", "OTH")
-
-# Destination ports from 0 to 1023 are reserved for well-known services.
-WELL_KNOWN_PORT_LIMIT = 1024
-
-FEATURE_NAMES = (
-    [f"log_{name}" for name in NUMERIC_FIELDS]
-    + ["well_known_port"]
-    + [f"proto_{name}" for name in PROTOCOLS]
-    + [f"state_{name}" for name in CONN_STATES]
-)
+# Optional: time of day, encoded on a circle so 23:59 is near 00:00. Only useful
+# when the training data covers the whole day (ideally a week), otherwise any
+# hour the model hasn't seen looks anomalous.
+TIME_FEATURE_NAMES = ["hour_sin", "hour_cos"]
 
 
-def _number(value):
-    """Return value as a non-negative float, or 0.0 if it's missing or invalid.
+def feature_names(time_of_day: bool = False) -> list[str]:
+    return FEATURE_NAMES + (TIME_FEATURE_NAMES if time_of_day else [])
 
-    Zeek leaves fields such as duration unset ("-", which the parser turns into
-    None) when a connection never completes, so missing values count as zero.
-    """
+_TS_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+
+def _parse_ts(text) -> datetime | None:
     try:
-        number = float(value)
+        return datetime.strptime(text, _TS_FORMAT)
     except (TypeError, ValueError):
-        return 0.0
-    if math.isnan(number) or number < 0:
-        return 0.0
-    return number
+        return None
 
 
-def record_features(record):
-    """Turn one parsed Zeek record into a list of numbers.
+def _is_private(ip) -> bool:
+    try:
+        return ipaddress.ip_address(ip).is_private
+    except ValueError:
+        return False
 
-    Args:
-        record: A dictionary from zeek_parser, with "dst_port", "protocol" and
-            "details" keys.
 
-    Returns:
-        A list of floats, in the same order as FEATURE_NAMES.
+def build_windows(traffic_objects, window_seconds: int = 60) -> dict:
+    """Group traffic into {(device_name, window_start_epoch): [TrafficObject, ...]}.
+
+    Objects whose time_stamp isn't "YYYY-MM-DD HH:MM:SS" are skipped. That
+    includes Snort alerts, whose timestamps have no year, so train on Zeek
+    connection records.
     """
-    details = record.get("details") or {}
+    buckets = defaultdict(list)
+    for t in traffic_objects:
+        when = _parse_ts(t.time_stamp)
+        if when is None:
+            continue
+        start = int(when.timestamp()) // window_seconds * window_seconds
+        buckets[(t.device_name, start)].append(t)
+    return buckets
 
-    # Byte and packet counts range from 0 to millions. log1p squeezes that range
-    # so one huge download doesn't drown out every other feature.
-    row = [math.log1p(_number(details.get(name))) for name in NUMERIC_FIELDS]
 
-    port = record.get("dst_port")
-    row.append(
-        1.0 if isinstance(port, int) and 0 <= port < WELL_KNOWN_PORT_LIMIT else 0.0
-    )
+def window_features(
+        window_start: int,
+        items,
+        time_of_day: bool = False
+) -> list[float]:
+    """One feature row (see feature_names) for one device in one time window."""
+    n = len(items)
 
-    protocol = (record.get("protocol") or "").lower()
-    row.extend(1.0 if protocol == name else 0.0 for name in PROTOCOLS)
+    protocols = [str(t.protocol).upper() for t in items]
 
-    state = details.get("conn_state")
-    row.extend(1.0 if state == name else 0.0 for name in CONN_STATES)
+    # Count incoming and outgoing connections
+    outgoing = sum(t.out_bound is True for t in items)
+    incoming = sum(t.in_bound is True for t in items)
+
+    row = [
+        n,
+        len({t.destination_IP for t in items}),
+        len({t.port for t in items}),
+        protocols.count("TCP") / n,
+        protocols.count("UDP") / n,
+        sum(_is_private(t.destination_IP) for t in items) / n,
+    ]
+    if time_of_day:
+        when = datetime.fromtimestamp(window_start)
+        angle = 2 * math.pi * (when.hour + when.minute / 60) / 24
+        row += [math.sin(angle), math.cos(angle)]
     return row
-
-
-def is_connection(record):
-    """Return True if the record came from conn.log.
-
-    Other Zeek logs, such as dns.log, have no byte or packet counts, so they
-    can't be compared with connections.
-    """
-    details = record.get("details") or {}
-    return details.get("log", "conn") == "conn"
-
-
-def extract_features(records):
-    """Turn parsed Zeek connection records into a feature matrix.
-
-    Args:
-        records: A list of dictionaries from zeek_parser. Records that aren't
-            from conn.log are skipped.
-
-    Returns:
-        A NumPy array with one row per connection and len(FEATURE_NAMES) columns.
-    """
-    rows = [record_features(record) for record in records if is_connection(record)]
-    return np.array(rows, dtype=float).reshape(len(rows), len(FEATURE_NAMES))
