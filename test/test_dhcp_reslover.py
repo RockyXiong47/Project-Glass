@@ -1,4 +1,4 @@
-from src.parser_exporter.dhcp_query import DeviceResolver
+from src.object_class.dhcp_resolver import DeviceResolver
 
 
 def test_resolver_uses_dhcp_names_and_overrides(tmp_path):
