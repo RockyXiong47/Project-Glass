@@ -1,7 +1,9 @@
-
+from src.object_class.DeviceName import DeviceResolver
 
 
 class TrafficObject:
+    """Traffic Object Class represents each individual packet coming in and out of your internet
+    router or switch"""
 
     # simple Object to hold the logged SNORT and ZEEK data
     def __init__(self, device_name, source_IP, destination_IP, port: int, protocol, time_stamp):
@@ -12,7 +14,9 @@ class TrafficObject:
         self.port = port
         self.protocol = protocol
         self.time_stamp = time_stamp
-        self.anomaly_score = 0.0 # maybe remove but i don't know
+        self.out_bound: bool = None
+        self.in_bound: bool = None
+        self.anomaly_score = 0.0
 
     # to allow for JSON exporting
     def to_dict(self):
@@ -23,11 +27,100 @@ class TrafficObject:
             "port": self.port,
             "protocol": self.protocol,
             "time_stamp": self.time_stamp,
+            "out_bound": self.out_bound,
+            "in_bound": self.in_bound,
             "anomaly_score": self.anomaly_score,
         }
 
-    def attach_device_name(self, device_name):
-        self.device_name = device_name
+    def attach_device_name(self, resolver: DeviceResolver, local_orig: bool, local_resp: bool):
+        """
+
+        :param resolver: to find the device name based on the DHCP log
+        :param local_orig: if true then its outbound traffic
+        :param local_resp: if true then its inbound traffic
+        :return:
+        """
+        if local_orig:
+            self.device_name = resolver.resolve(self.source_IP)
+            self.out_bound = True
+            self.in_bound = False
+
+        elif local_resp:
+            self.device_name = resolver.resolve(self.destination_IP)
+            self.out_bound = False
+            self.in_bound = True
+
+        return self.device_name
+
 
     def set_anomaly_score(self, anomaly_score):
         self.anomaly_score = anomaly_score
+
+class SnortAlert:
+    """Class to contain a Snort alert and allow for the display of this alert to the user"""
+    def __init__(
+            self,
+            message: str,
+            source_IP: str,
+            destination_IP: str,
+            source_port: int,
+            destination_port: int,
+            protocol: str,
+            time_stamp: int,
+            priority: int = None,
+            classification: str = None,
+            sid: int = None,
+    ):
+        self.message = message
+        self.source_IP = source_IP
+        self.destination_IP = destination_IP
+        self.source_port = source_port
+        self.destination_port = destination_port
+        self.protocol = protocol
+        self.time_stamp = time_stamp
+        self.priority = priority
+        self.classification = classification
+        self.sid = sid
+
+        self.device_name = None
+
+    def match_traffic(self, traffic_objects):
+        """
+        Check both the source and destination IP addresses match and attach name from traffic_objects
+        also check the reverse in case it exists
+        :param traffic_objects:
+        :return:
+        """
+        for traffic in traffic_objects:
+            if (
+                self.source_IP == traffic.source_IP
+                and self.destination_IP == traffic.destination_IP
+            ):
+                self.device_name = traffic.destination_IP
+                return True
+
+            # check the reversed direction just in case
+            if (
+                self.source_IP == traffic.destination_IP
+                and self.destination_IP == traffic.source_IP
+            ):
+                self.device_name = traffic.destination_IP
+                return True
+
+        return False
+
+    def to_dict(self):
+        return {
+            "type": "snort_alert",
+            "message": self.message,
+            "source_IP": self.source_IP,
+            "destination_IP": self.destination_IP,
+            "source_port": self.source_port,
+            "destination_port": self.destination_port,
+            "protocol": self.protocol,
+            "time_stamp": self.time_stamp,
+            "priority": self.priority,
+            "classification": self.classification,
+            "sid": self.sid,
+            "device_name": self.device_name,
+        }

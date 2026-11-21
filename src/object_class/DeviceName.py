@@ -2,6 +2,9 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
+from src.Directory import Directory
+from src.parser_exporter.json_exporter import JsonExporter
+
 
 def read_json_lines(path:str | Path) -> Iterator[dict]:
     """Yield one dict per line of a JSON Lines file (Zeek/Snort JSON logs).
@@ -74,3 +77,14 @@ class DeviceResolver:
 
         # 3. fallback
         return f"Unknown ({ip})"
+
+    def to_dict(self) -> dict:
+        return {
+            "overrides": self.overrides,
+            "dhcp_names": self.dhcp_names,
+            "ip_to_mac": self.ip_to_mac,
+        }
+
+    def export(self):
+        file_path = Directory.EXPORT_DEVICE_NAME.get_dir() / "dhcp.json"
+        JsonExporter.export(data=self.to_dict(), filename=file_path)
