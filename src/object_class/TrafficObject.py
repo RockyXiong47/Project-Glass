@@ -1,4 +1,4 @@
-from src.object_class.DeviceName import DeviceResolver
+from src.object_class.dhcp_resolver import DeviceResolver
 
 
 class TrafficObject:
