@@ -6,12 +6,13 @@ class TrafficObject:
     router or switch"""
 
     # simple Object to hold the logged SNORT and ZEEK data
-    def __init__(self, device_name, source_IP, destination_IP, port: int, protocol, time_stamp):
+    def __init__(self, device_name, source_IP, destination_IP, protocol, time_stamp):
         self.device_name = None # we will add this using dhcp logs from zeek but right now we don't have
             # a system to read the DHCP and map the IP
         self.source_IP = source_IP
         self.destination_IP = destination_IP
-        self.port = port
+        self.source_port: int = -1
+        self.destination_port: int = -1
         self.protocol = protocol
         self.time_stamp = time_stamp
         self.out_bound: bool = None
@@ -24,7 +25,6 @@ class TrafficObject:
             "device_name": self.device_name,
             "source_IP": self.source_IP,
             "destination_IP": self.destination_IP,
-            "port": self.port,
             "protocol": self.protocol,
             "time_stamp": self.time_stamp,
             "out_bound": self.out_bound,
@@ -56,6 +56,8 @@ class TrafficObject:
     def set_anomaly_score(self, anomaly_score):
         self.anomaly_score = anomaly_score
 
+
+
 class SnortAlert:
     """Class to contain a Snort alert and allow for the display of this alert to the user"""
     def __init__(
@@ -67,9 +69,9 @@ class SnortAlert:
             destination_port: int,
             protocol: str,
             time_stamp: int,
-            priority: int = None,
-            classification: str = None,
-            sid: int = None,
+            priority: int = -1,
+            classification: str = "",
+            sid: int = -1, # if -1 then we have an issue with the parser reading the alert
     ):
         self.message = message
         self.source_IP = source_IP
