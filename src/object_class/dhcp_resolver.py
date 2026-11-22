@@ -85,6 +85,14 @@ class DeviceResolver:
             "ip_to_mac": self.ip_to_mac,
         }
 
+    @classmethod
+    def from_dict(cls, data: dict) -> DeviceResolver:
+        return cls(
+            overrides=data.get("overrides"),
+            dhcp_names=data.get("dhcp_names"),
+            ip_to_mac=data.get("ip_to_mac"),
+        )
+
     def export(self):
         file_path = Directory.EXPORT_DEVICE_NAME.get_dir() / "dhcp.json"
         JsonExporter.export(data=self.to_dict(), filename=file_path)
