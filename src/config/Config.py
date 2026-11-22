@@ -10,6 +10,8 @@ class Config:
     # Input: where to read logs from - user-supplied varies per machine
     zeek_log_dir: Path
     snort_log_dir: Path
+    zeek_open_dir: Path
+    snort_open_dir: Path
 
     #User-configured settings
     poll_interval_seconds: int = 5

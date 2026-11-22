@@ -1,12 +1,20 @@
+import queue
+import tkinter as tk
+from tkinter import ttk
 
-import customtkinter as ctk
+import customtkinter as ctk  # noqa: F401 - kept for the CustomTkinter UI
+
+from src.view.ViewModel import ViewModel
 
 
 class View(ctk.CTk):
+    """
+    The main view of the application
+    """
     def __init__(self, view_model = None):
         super().__init__()
 
-        self.view_model = view_model
+        self.view_model: ViewModel = view_model
 
         self.geometry("1200x800")
         self.title('Project Glass')
@@ -33,6 +41,16 @@ class View(ctk.CTk):
         self.content_frame.grid(
             row=0,
             column=1,
+            sticky="nsew",
+            padx=10,
+            pady=10,
+        )
+
+        #Dynamic option frame
+        self.options_frame = ctk.CTkFrame(self)
+        self.options_frame.grid(
+            row=1,
+            column=0,
             sticky="nsew",
             padx=10,
             pady=10,
@@ -76,6 +94,24 @@ class View(ctk.CTk):
         for widget in self.content_frame.winfo_children():
             widget.destroy()
 
+    def insert_row(parent_id):
+        pass
+
+    def create_treeview(self, traffic_list, attr_names):
+        tree = ttk.Treeview(self.content_frame, show="tree headings")
+        tree.column("#0", width=110, stretch=False)
+
+        #3. Dynamically generate header from the attribute names
+        for attr in attr_names:
+            clean_header = attr.replace("_", " ").title()
+            tree.heading(attr, text=clean_header)
+            tree.column(attr, width=110, stretch=False)
+
+        tree.pack(fill="both", expand=True)
+
+
+
+
     def show_traffic(self):
 
         self.clear_content()
@@ -85,6 +121,25 @@ class View(ctk.CTk):
             text="Traffic Monitoring",
             font=("Arial", 24, "bold"),
         ).pack(pady=20)
+
+        header_btn = ctk.CTkButton(
+            self.content_frame,
+        )
+
+        details_frame = ctk.CTkFrame(
+            self.content_frame,
+            fg_color=("gray85", "gray20"),
+            corner_radius=6
+        )
+        details_label = ctk.CTkLabel(
+            details_frame,
+            text="Details",
+            justify="left",
+            wraplength=320,
+            anchor="w",
+        )
+        details_label.pack(fill="x", padx=10, pady=10)
+
 
     def show_devices(self):
 

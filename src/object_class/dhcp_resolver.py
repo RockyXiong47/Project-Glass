@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -20,6 +22,18 @@ def read_json_lines(path:str | Path) -> Iterator[dict]:
                 yield json.loads(line)
             except json.JSONDecodeError:
                 continue
+
+def _apply_dhcp_record(rec: dict, names: dict, ip_to_mac: dict) -> None:
+    """Fold one dhcp.log record into the mac -> hostname and ip -> mac tables."""
+    mac = (rec.get("mac") or "").lower()
+    if not mac:
+        return
+    host = rec.get("host_name") or rec.get("client_fqdn")
+    if host:
+        names[mac] = host
+    ip = rec.get("assigned_addr")
+    if ip:
+        ip_to_mac[ip] = mac
 
 def load_dhcp_info(dhcp_log_path):
     names = {}
@@ -57,6 +71,10 @@ class DeviceResolver:
         names, ip_to_mac = load_dhcp_info(dhcp_log_path)
         self.dhcp_names.update(names)
         self.ip_to_mac.update(ip_to_mac)
+
+    def learn_dhcp(self, rec: dict) -> None:
+        """Apply one dhcp.log record (used when dhcp.log is tailed live)."""
+        _apply_dhcp_record(rec, self.dhcp_names, self.ip_to_mac)
 
     def learn (self, ip: str | None, mac: str | None) -> None:
         """Record and IP -> MAC pairing seen elsewhere (e.g. conn.log)."""

@@ -10,26 +10,27 @@ class TrafficObject:
     # simple Object to hold the logged SNORT and ZEEK data
     def __init__(
             self,
-            device_name,
+            device_name: str | None,
             source_IP: str,
             destination_IP: str,
-            protocol,
-            time_stamp,
-            out_bound: bool,
-            in_bound: bool,
-            anomaly_score: float,
+            protocol: str,
+            time_stamp: str,
+            out_bound: bool = False,
+            in_bound: bool = False,
+            anomaly_score: float = 0.0,
+            source_port: int = -1,
+            destination_port: int = -1,
     ):
-        self.device_name = device_name | None # we will add this using dhcp logs from zeek but right now we don't have
-            # a system to read the DHCP and map the IP
-        self.source_IP: str = source_IP
-        self.destination_IP: str = destination_IP
-        self.source_port: int = -1
-        self.destination_port: int = -1
-        self.protocol: str = protocol
-        self.time_stamp: str = time_stamp
-        self.out_bound: bool = False
-        self.in_bound: bool = False
-        self.anomaly_score = 0.0
+        self.device_name = device_name
+        self.source_IP = source_IP
+        self.destination_IP = destination_IP
+        self.source_port = source_port
+        self.destination_port = destination_port
+        self.protocol = protocol
+        self.time_stamp = time_stamp
+        self.out_bound = out_bound
+        self.in_bound = in_bound
+        self.anomaly_score = anomaly_score
 
     # to allow for JSON exporting
     def to_dict(self):
@@ -37,6 +38,8 @@ class TrafficObject:
             "device_name": self.device_name,
             "source_IP": self.source_IP,
             "destination_IP": self.destination_IP,
+            "source_port": self.source_port,
+            "destination_port": self.destination_port,
             "protocol": self.protocol,
             "time_stamp": self.time_stamp,
             "out_bound": self.out_bound,
@@ -50,11 +53,13 @@ class TrafficObject:
             device_name=data.get("device_name", "Unknown"),
             source_IP=data.get("source_IP"),
             destination_IP=data.get("destination_IP"),
+            source_port=data.get("source_port", -1),
+            destination_port=data.get("destination_port", -1),
             protocol=data.get("protocol"),
             time_stamp=data.get("time_stamp"),
             out_bound=data.get("out_bound", False),
             in_bound=data.get("in_bound", False),
-            anomaly_score=data.get("anomaly_score", 0.0)
+            anomaly_score=data.get("anomaly_score", 0.0),
         )
 
     def attach_device_name(self, resolver: DeviceResolver, local_orig: bool, local_resp: bool):
@@ -74,6 +79,12 @@ class TrafficObject:
             self.device_name = resolver.resolve(self.destination_IP)
             self.out_bound = False
             self.in_bound = True
+        else:
+            # neither end is known to be local
+            # name the source IP instead of leaving device_name as None
+            self.device_name = resolver.resolve(self.source_IP)
+            self.out_bound = False
+            self.in_bound = False
 
         return self.device_name
 
@@ -110,7 +121,7 @@ class SnortAlert:
         self.classification = classification
         self.sid = sid
 
-        self.device_name = None
+        self.device_name = device_name
 
     def match_traffic(self, traffic_objects):
         """
@@ -120,19 +131,25 @@ class SnortAlert:
         :return:
         """
         for traffic in traffic_objects:
-            if (
-                self.source_IP == traffic.source_IP
-                and self.destination_IP == traffic.destination_IP
-            ):
-                self.device_name = traffic.destination_IP
-                return True
 
-            # check the reversed direction just in case
-            if (
-                self.source_IP == traffic.destination_IP
-                and self.destination_IP == traffic.source_IP
-            ):
-                self.device_name = traffic.destination_IP
+            direct_match = (
+                    self.source_IP == traffic.source_IP
+                    and self.destination_IP == traffic.destination_IP
+                    and self.source_port == traffic.source_port
+                    and self.destination_port == traffic.destination_port
+                    and self.protocol.lower() == traffic.protocol.lower()
+            )
+
+            reverse_match = (
+                    self.source_IP == traffic.destination_IP
+                    and self.destination_IP == traffic.source_IP
+                    and self.source_port == traffic.destination_port
+                    and self.destination_port == traffic.source_port
+                    and self.protocol.lower() == traffic.protocol.lower()
+            )
+
+            if direct_match or reverse_match:
+                self.device_name = traffic.device_name
                 return True
 
         return False

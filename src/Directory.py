@@ -11,6 +11,8 @@ class Directory(Enum):
     EXPORT_MODEL = BASE_DIR / "model"
     EXPORT_LOG = BASE_DIR / "export_log"
     EXPORT_DEVICE_NAME = BASE_DIR / "device_name"
+    EXPORT_ALERTS = BASE_DIR / "alerts"
+    EXPORT_CONFIG = BASE_DIR / "export_config"
 
 
     def _create_directory(self):
