@@ -7,7 +7,7 @@ flag anything that doesn't fit:
     score() returns a number per connection: below 0 means anomaly, and the
     lower the number, the more unusual the connection.
 
-Features come from features.extract_features(), which turns parsed Zeek
+Features come from connection_features.extract_features(), which turns parsed Zeek
 conn.log records into numbers.
 """
 

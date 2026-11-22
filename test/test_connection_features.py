@@ -1,4 +1,4 @@
-"""Tests for turning parsed Zeek records into ML features."""
+"""Tests for per-connection features (connection_features.py), used by O_C_SVM and Iso_Forest."""
 
 import math
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from traffic_samples import make_connection
 
-from src.machine_learning_algorithm.features import (
+from src.machine_learning_algorithm.connection_features import (
     FEATURE_NAMES,
     extract_features,
     record_features,

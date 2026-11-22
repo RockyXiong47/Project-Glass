@@ -5,7 +5,7 @@ Task sheet row 26: "test for exporter".
 
 import json
 
-from src.object_class.TrafficObject import TrafficObject
+from src.object_class.TrafficObject import SnortAlert, TrafficObject
 from src.parser_exporter.json_exporter import JsonExporter
 from src.parser_exporter.json_parser import JsonParser
 
@@ -63,7 +63,7 @@ def test_export_then_parse_round_trip(tmp_path):
 
 def test_export_traffic_objects(tmp_path):
     traffic = TrafficObject(
-        None, "192.168.1.10", "192.168.1.20", 443, "TCP", "2026-11-01 08:30:00"
+        None, "192.168.1.10", "192.168.1.20", "TCP", "2026-11-01 08:30:00"
     )
     traffic.set_anomaly_score(0.92)
     output = tmp_path / "traffic.json"
@@ -76,12 +76,35 @@ def test_export_traffic_objects(tmp_path):
             "device_name": None,
             "source_IP": "192.168.1.10",
             "destination_IP": "192.168.1.20",
-            "port": 443,
             "protocol": "TCP",
             "time_stamp": "2026-11-01 08:30:00",
+            "out_bound": None,
+            "in_bound": None,
             "anomaly_score": 0.92,
         }
     ]
+
+
+def test_export_snort_alerts(tmp_path):
+    alert = SnortAlert(
+        message="Test connection to port 8080",
+        source_IP="127.0.0.1",
+        destination_IP="127.0.0.1",
+        source_port=49046,
+        destination_port=8080,
+        protocol="TCP",
+        time_stamp=1793642932,
+        priority=0,
+        sid=1000002,
+    )
+    output = tmp_path / "alerts.json"
+
+    JsonExporter.export([alert.to_dict()], str(output))
+
+    saved = JsonParser.parse(output)[0]
+    assert saved["type"] == "snort_alert"
+    assert saved["sid"] == 1000002
+    assert saved["destination_port"] == 8080
 
 
 def test_parse_missing_file_returns_none(tmp_path, capsys):

@@ -1,0 +1,13 @@
+# Python cache files (rebuilt automatically on every computer)
+__pycache__/
+*.pyc
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# PyCharm settings
+.idea/
+
+# Trained models (made by the training scripts)
+model/

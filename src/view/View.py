@@ -1,6 +1,7 @@
 import queue
 import tkinter as tk
-import customtkinter as ctk
+
+import customtkinter as ctk  # noqa: F401 - kept for the CustomTkinter UI
 
 class View(ctk.CTk):
     def __init__(self, view_model = None):

@@ -12,8 +12,8 @@ FEATURE_NAMES = [
     "private_dst_ratio",  # share of traffic that stayed on the local network
     "outgoing_connections",
     "incoming_connections",
-    "outgoing_ration",
-    "incoming_ration",
+    "outgoing_ratio",
+    "incoming_ratio",
 ]
 
 # Optional: time of day, encoded on a circle so 23:59 is near 00:00. Only useful
@@ -76,10 +76,14 @@ def window_features(
     row = [
         n,
         len({t.destination_IP for t in items}),
-        len({t.port for t in items}),
+        len({t.destination_port for t in items}),
         protocols.count("TCP") / n,
         protocols.count("UDP") / n,
         sum(_is_private(t.destination_IP) for t in items) / n,
+        outgoing,
+        incoming,
+        outgoing / n,
+        incoming / n,
     ]
     if time_of_day:
         when = datetime.fromtimestamp(window_start)

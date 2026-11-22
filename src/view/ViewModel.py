@@ -1,8 +1,6 @@
 import os
 import threading
-import time
-from os import name
-from typing import Callable
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,7 +10,6 @@ test_traffic = TrafficObject(
     device_name = "Device 1",
     source_IP = "192.168.1.10",
     destination_IP = "192.168.1.20",
-    port = 443,
     protocol = "TCP",
     time_stamp = "2026-11-01 08:30:00"
 )
@@ -163,7 +160,7 @@ class ViewModel:
                 try:
                     listener(source, diff, current_files.copy())
 
-                except Exception as error:
+                except Exception as error:  # noqa: BLE001 - one bad listener must not stop polling
                     print(f"Listener error: {error}")
 
         return diff

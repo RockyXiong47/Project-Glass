@@ -4,7 +4,11 @@ They have the same shape zeek_parser produces for conn.log lines, so the tests
 run the real feature extraction on them.
 """
 
+from datetime import datetime, timedelta
+
 import numpy as np
+
+from src.object_class.TrafficObject import TrafficObject
 
 
 def make_connection(
@@ -83,4 +87,59 @@ def port_scan(count, seed=1):
             conn_state="S0",
         )
         for _ in range(count)
+    ]
+
+
+# ------------------------------------------------- TrafficObjects (per device)
+
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
+MONDAY_9AM = datetime(2017, 7, 3, 9, 0)
+
+
+def make_traffic(
+    device, when, dst_ip="192.168.10.3", dst_port=443, protocol="TCP", outgoing=True
+):
+    """Build one TrafficObject that already has its device name and direction."""
+    traffic = TrafficObject(
+        None, "192.168.10.5", dst_ip, protocol, when.strftime(TIME_FORMAT)
+    )
+    traffic.device_name = device
+    traffic.destination_port = dst_port
+    traffic.out_bound, traffic.in_bound = outgoing, not outgoing
+    return traffic
+
+
+def device_traffic(device, minutes=60, start=MONDAY_9AM, seed=0):
+    """A device's ordinary traffic: a few connections a minute to a few servers."""
+    rng = np.random.default_rng(seed)
+    traffic = []
+    for minute in range(minutes):
+        for _ in range(int(rng.integers(3, 9))):
+            when = start + timedelta(minutes=minute, seconds=int(rng.integers(0, 60)))
+            dst_port = int(rng.choice([443, 80, 53]))
+            traffic.append(
+                make_traffic(
+                    device,
+                    when,
+                    dst_ip=str(
+                        rng.choice(["192.168.10.3", "8.8.8.8", "93.184.216.34"])
+                    ),
+                    dst_port=dst_port,
+                    protocol="UDP" if dst_port == 53 else "TCP",
+                )
+            )
+    return traffic
+
+
+def scanned_minute(device, when, ports=300):
+    """One minute of a port scan hitting the device: many ports, all incoming."""
+    return [
+        make_traffic(
+            device,
+            when + timedelta(seconds=port % 60),
+            "192.168.10.50",
+            1000 + port,
+            outgoing=False,
+        )
+        for port in range(ports)
     ]

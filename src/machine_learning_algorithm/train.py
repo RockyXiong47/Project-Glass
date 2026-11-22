@@ -27,7 +27,10 @@ from src.machine_learning_algorithm.cicids_labels import (
     UTC_OFFSET_HOURS,
     label_records,
 )
-from src.machine_learning_algorithm.features import extract_features, is_connection
+from src.machine_learning_algorithm.connection_features import (
+    extract_features,
+    is_connection,
+)
 from src.machine_learning_algorithm.MLAlgorithm import O_C_SVM, Iso_Forest
 from src.parser_exporter import zeek_parser
 
