@@ -7,6 +7,7 @@ from sklearn.svm import OneClassSVM
 
 from src.machine_learning_algorithm.features import build_windows, window_features
 
+
 @dataclass(frozen=True)
 class WindowScore:
     device_name: str
@@ -65,8 +66,6 @@ class MLReferenceModel3:
 
             if not device:
                 continue
-
-            features = window_features(start, items, self.time_of_day)
 
             rows_by_device[device].append(window_features(start, items, self.time_of_day))
 

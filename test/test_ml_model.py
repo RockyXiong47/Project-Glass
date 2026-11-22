@@ -12,7 +12,7 @@ from sklearn.ensemble import IsolationForest
 from sklearn.svm import OneClassSVM
 from traffic_samples import normal_traffic, port_scan
 
-from src.machine_learning_algorithm.features import extract_features
+from src.machine_learning_algorithm.connection_features import extract_features
 from src.machine_learning_algorithm.MLAlgorithm import O_C_SVM, Iso_Forest
 from src.machine_learning_algorithm.MLReference import OCSVM
 
