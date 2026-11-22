@@ -27,7 +27,8 @@ class TrafficRepository:
     def get_by_device(self, device_name):
         with self._lock:
             return [
-                traffic for traffic in self._traffic_objects
+                traffic 
+                for traffic in self._traffic_objects
                 if traffic.device_name == device_name
             ]
 
@@ -51,21 +52,22 @@ class TrafficRepository:
 
     def export(self):
         with self._lock:
-            traffic_path = Directory.EXPORT_LOG.get_dir() / "traffic_objects.json"
-            traffic_to_dict_list = [
+            # convert to dict for exporter
+            traffic_data = [
                 traffic_object.to_dict()
                 for traffic_object in self._traffic_objects
             ]
 
-            # export into one big json file for now we can consider this later
-            JsonExporter.export(traffic_to_dict_list, traffic_path)
+            resolver_data = self._device_resolver.to_dict()
 
+            # create path with Directory.py
+            traffic_path = Directory.EXPORT_LOG.get_dir() / "traffic_objects.json"
             resolver_path = Directory.EXPORT_DEVICE_NAME.get_dir() / "dhcp_resolver.json"
-            device_resolver_dict = self._device_resolver.to_dict()
 
-            JsonExporter.export(device_resolver_dict, resolver_path)
+            JsonExporter.export(traffic_data, traffic_path)
+            JsonExporter.export(resolver_data, resolver_path)
 
-    def load(self):
+    def load(self) -> None:
         """
         loads the traffic object from saved json file
         loads device names and override from saved json file
@@ -73,17 +75,27 @@ class TrafficRepository:
         """
         with self._lock:
             traffic_path = Directory.EXPORT_LOG.get_dir() / "traffic_objects.json"
+            resolver_path = Directory.EXPORT_DEVICE_NAME.get_dir() / "dhcp_resolver.json"
 
-            traffic_dict = JsonParser.parse(traffic_path)
-            for traffic_object in traffic_dict:
-                temp_traffic_object = TrafficObject()
-                self._traffic_objects.append(
-                    temp_traffic_object.from_dict(
-                        traffic_dict
-                    )
-                )
+            traffic_data = JsonParser.parse(traffic_path)
 
-            device_path = Directory.EXPORT_DEVICE_NAME.get_dir() / "dhcp_resolver.json"
-            resolver_dict = JsonParser.parse(device_path)
+            if traffic_data is not None:
+                if not isinstance(traffic_data, list):
+                    raise ValueError("Traffic JSON must be a list")
 
-            self._device_resolver.from_dict(resolver_dict)
+                loaded_traffic = [
+                    TrafficObject.from_dict(data)
+                    for data in traffic_data
+                ]
+
+            with self._lock:
+                self._traffic_objects = loaded_traffic
+
+            # load resolver data
+            resolver_data = JsonParser.parse(resolver_path)
+
+            if resolver_data is not None:
+                if not isinstance(resolver_data, dict):
+                    raise ValueError("Resolver JSON must be a dict")
+
+                self._device_resolver = DeviceResolver.from_dict(resolver_data)
