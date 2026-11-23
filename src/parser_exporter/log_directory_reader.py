@@ -13,22 +13,28 @@ Converter = Callable[[dict, Any], Any]
 DEFAULT_CHUNK_BYTES = 8 * 1024 * 1024
 
 
-@dataclass(frozen=True)
-class LogSource:
-    """A folder of logs, which files in it to read, and how to turn each record into an object."""
-
-    name: str
-    directory: Path
-    file_pattern: str
-    convert: Converter
-
-
-def _decode(line: bytes) -> dict | None:
+def decode_json(line: bytes) -> dict | None:
+    """One JSON Lines record (Zeek JSON logs, Snort 3 alert_json) -> dict, or None."""
     try:
         record = json.loads(line.decode("utf-8", errors="replace"))
     except json.JSONDecodeError:
         return None
     return record if isinstance(record, dict) else None
+
+
+@dataclass(frozen=True)
+class LogSource:
+    """A folder of logs, which files in it to read, and how to turn each record into an object.
+
+    decode turns one raw line into a dict (or None to skip it). The default reads JSON
+    lines; text formats such as Snort 2.9's alert_fast pass their own.
+    """
+
+    name: str
+    directory: Path
+    file_pattern: str
+    convert: Converter
+    decode: Callable[[bytes], dict | None] = decode_json
 
 
 class LogDirectoryReader:
@@ -71,7 +77,7 @@ class LogDirectoryReader:
                 continue
             for path in sorted(source.directory.glob(source.file_pattern)):
                 for line in self._read_new_lines(path):
-                    record = _decode(line)
+                    record = source.decode(line)
                     if record is None:
                         continue
                     try:

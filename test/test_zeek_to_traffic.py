@@ -60,10 +60,14 @@ def test_both_sides_home_counts_for_the_source():
     assert traffic.out_bound is True
 
 
-def test_neither_side_home_has_no_device():
+def test_neither_side_home_is_named_after_the_source():
+    # TrafficObject.attach_device_name() names the source when neither end is local
+    # (for example, a sensor outside the router), with no direction.
     (traffic,) = records_to_traffic([connection("8.8.8.8", "1.1.1.1")])
 
-    assert traffic.device_name is None
+    assert traffic.device_name == "Unknown (8.8.8.8)"
+    assert traffic.out_bound is False
+    assert traffic.in_bound is False
 
 
 def test_default_home_is_private_ranges():

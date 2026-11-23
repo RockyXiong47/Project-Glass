@@ -86,7 +86,7 @@ def main(argv=None):
     parser.add_argument(
         "--home-net",
         action="append",
-        help="home network in CIDR form; repeat for more (default: private ranges)",
+        help="home network in CIDR form; repeat for more (default: any private address)",
     )
     parser.add_argument(
         "--window", type=int, default=60, help="window length in seconds"
@@ -97,9 +97,7 @@ def main(argv=None):
     parser.add_argument("--utc-offset", type=float, default=UTC_OFFSET_HOURS)
     args = parser.parse_args(argv)
 
-    home = args.home_net or (
-        [CICIDS_HOME_NETWORK] if args.cicids else list(DEFAULT_HOME_NETWORKS)
-    )
+    home = args.home_net or ([CICIDS_HOME_NETWORK] if args.cicids else DEFAULT_HOME_NETWORKS)
 
     try:
         train_records, _ = load_connections(args.train_log)
@@ -121,9 +119,8 @@ def main(argv=None):
         print("error: no device had enough windows for a baseline", file=sys.stderr)
         return 1
 
-    print(
-        f"Model: {args.model}, {args.window}-second windows, home network {', '.join(home)}"
-    )
+    home_text = ", ".join(home) if home else "any private address"
+    print(f"Model: {args.model}, {args.window}-second windows, home network {home_text}")
     print(
         f"Trained baselines for {len(trained)} devices from {len(train_traffic)} connections"
     )

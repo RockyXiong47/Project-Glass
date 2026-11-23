@@ -1,7 +1,7 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 from pathlib import Path
-
-from _pytest.config import Config
 
 from src.Directory import Directory
 from src.parser_exporter.json_exporter import JsonExporter
@@ -29,11 +29,12 @@ class Config:
 
 
     def to_dict(self) -> dict:
+        # Same keys as from_dict() reads. Paths are saved as text, since JSON has no Path type.
         return {
-            "zeek_log_dir": self.zeek_log_dir,
-            "snort_log_dir": self.snort_log_dir,
-            "poll_interval_seconds": self.zeek_poll_interval_seconds,
-            "confidence_threshold": self.zeek_poll_interval_seconds,
+            "zeek_log_dir": str(self.zeek_log_dir),
+            "snort_log_dir": str(self.snort_log_dir),
+            "zeek_poll_interval_seconds": self.zeek_poll_interval_seconds,
+            "snort_poll_interval_seconds": self.snort_poll_interval_seconds,
             "auto_block": self.auto_block,
         }
 
@@ -50,9 +51,12 @@ class Config:
 
     def load(self):
         config_path = Directory.EXPORT_CONFIG.get_dir() / "config.json"
-        config_dict = JsonParser.parse(config_path)
+        if not config_path.exists():
+            return  # first run: keep the defaults
 
-        self.from_dict(config_dict)
+        loaded = self.from_dict(JsonParser.parse(config_path))
+        # from_dict() builds a new Config; copy its values onto this one.
+        self.__dict__.update(loaded.__dict__)
 
     def export(self) -> None:
         config_path = Directory.EXPORT_CONFIG.get_dir() / "config.json"

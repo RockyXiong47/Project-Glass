@@ -12,7 +12,7 @@ network:
 
     source on the home network      -> outgoing traffic of the source device
     only destination on it          -> incoming traffic of the destination device
-    neither side on it              -> no device (the models skip these)
+    neither side on it              -> named after the source, with no direction
 
 TrafficObject.attach_device_name() does the naming, so a DeviceResolver with
 DHCP data gives real device names. Without one, devices are named after their
@@ -28,11 +28,15 @@ from src.object_class.TrafficObject import TrafficObject
 # The format build_windows() in features.py expects.
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
-# The address ranges reserved for private networks (RFC 1918).
-DEFAULT_HOME_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+# None means "any private address", the same rule the live log reader uses
+# (log_sources.zeek_conn_record), so a model trained offline groups devices the same
+# way the running app does.
+DEFAULT_HOME_NETWORKS = None
 
 
 def _networks(cidrs):
+    if cidrs is None:
+        return None
     return [ipaddress.ip_network(cidr, strict=False) for cidr in cidrs]
 
 
@@ -41,6 +45,8 @@ def _in_networks(ip, networks):
         address = ipaddress.ip_address(ip)
     except (TypeError, ValueError):
         return False
+    if networks is None:
+        return address.is_private
     return any(address in network for network in networks)
 
 
@@ -81,9 +87,7 @@ def record_to_traffic(record, resolver, networks):
     if record.get("dst_port") is not None:
         traffic.destination_port = record["dst_port"]
 
-    local_orig = _in_networks(src, networks)
-    local_resp = not local_orig and _in_networks(dst, networks)
-    traffic.attach_device_name(resolver, local_orig, local_resp)
+    traffic.attach_device_name(resolver, _in_networks(src, networks), _in_networks(dst, networks))
     return traffic
 
 
@@ -96,7 +100,8 @@ def records_to_traffic(records, resolver=None, home_networks=DEFAULT_HOME_NETWOR
         resolver: A DeviceResolver for device names. If None, devices are
             named after their IP address.
         home_networks: The networks whose machines count as devices, in CIDR
-            form, such as ["192.168.10.0/24"]. Defaults to all private ranges.
+            form, such as ["192.168.10.0/24"]. None (the default) means any
+            private address, the same rule as the live log reader.
 
     Returns:
         A list of TrafficObjects, in the same order as the conn.log records.

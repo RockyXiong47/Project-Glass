@@ -13,4 +13,4 @@ class JsonExporter:
         temp_path = path.with_name(path.name + ".tmp")
         with open(temp_path, "w", encoding="utf-8") as output:
             json.dump(data, output, indent=4, ensure_ascii=False)
-        os.rename(temp_path, path)
+        os.replace(temp_path, path)  # os.rename fails on Windows if the file exists

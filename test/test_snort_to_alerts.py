@@ -44,7 +44,7 @@ def test_maps_every_field():
     assert alert.priority == 2
     assert alert.classification == "Attempted Recon"
     assert alert.sid == 1000002
-    assert alert.device_name is None
+    assert alert.device_name == ""  # set later, from the traffic or the resolver
 
 
 def test_missing_optional_fields_use_defaults():

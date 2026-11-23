@@ -11,3 +11,9 @@ __pycache__/
 
 # Trained models (made by the training scripts)
 model/
+
+# App data written at runtime (traffic, alerts, device names, settings)
+export_log/
+alerts/
+device_name/
+export_config/

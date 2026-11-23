@@ -3,7 +3,9 @@ from datetime import datetime
 from pathlib import Path
 
 from src.object_class.TrafficObject import SnortAlert, TrafficObject
+from src.parser_exporter import snort_parser
 from src.parser_exporter.log_directory_reader import LogSource
+from src.parser_exporter.snort_to_alerts import record_to_alert
 
 
 def _is_private(ip) -> bool:
@@ -97,6 +99,29 @@ def snort_alert_record(record: dict, resolver) -> SnortAlert | None:
     )
 
 
+def decode_snort_fast(line: bytes) -> dict | None:
+    """One Snort 2.9 alert_fast text line -> snort_parser's dict, or None if it isn't one.
+
+    alert_fast leaves the year out of its timestamps, so this year is used.
+    """
+    try:
+        return snort_parser.parse_fast(line.decode("utf-8", errors="replace").strip(),
+                                       datetime.now().year)
+    except ValueError:
+        return None
+
+
+def snort_fast_record(record: dict, resolver) -> SnortAlert | None:
+    """One parsed Snort 2.9 alert_fast record -> SnortAlert, named like snort_alert_record."""
+    src, dst = record.get("src_ip"), record.get("dst_ip")
+    if not src or not dst:
+        return None
+    alert = record_to_alert(record)
+    local_ip = dst if (_is_private(dst) and not _is_private(src)) else src
+    alert.device_name = resolver.resolve(local_ip) if resolver else ""
+    return alert
+
+
 # ---- sources: which folder and files each converter reads ----
 
 def zeek_sources(directory) -> list[LogSource]:
@@ -109,4 +134,13 @@ def zeek_sources(directory) -> list[LogSource]:
 
 
 def snort_sources(directory) -> list[LogSource]:
-    return [LogSource("snort-alerts", Path(directory), "alert_json.txt", snort_alert_record)]
+    directory = Path(directory)
+    return [
+        # Snort 3: alert_json plugin, one JSON object per line
+        LogSource("snort-alerts", directory, "alert_json.txt", snort_alert_record),
+        # Snort 2.9 (what we run): alert_fast text. -A fast writes "alert"; our configs
+        # use "output alert_fast: alert.log" or alert_fast.txt.
+        LogSource("snort-fast", directory, "alert", snort_fast_record, decode_snort_fast),
+        LogSource("snort-fast", directory, "alert.log", snort_fast_record, decode_snort_fast),
+        LogSource("snort-fast", directory, "alert_fast*.txt", snort_fast_record, decode_snort_fast),
+    ]

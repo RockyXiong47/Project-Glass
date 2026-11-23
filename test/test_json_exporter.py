@@ -76,10 +76,12 @@ def test_export_traffic_objects(tmp_path):
             "device_name": None,
             "source_IP": "192.168.1.10",
             "destination_IP": "192.168.1.20",
+            "source_port": -1,
+            "destination_port": -1,
             "protocol": "TCP",
             "time_stamp": "2026-11-01 08:30:00",
-            "out_bound": None,
-            "in_bound": None,
+            "out_bound": False,
+            "in_bound": False,
             "anomaly_score": 0.92,
         }
     ]

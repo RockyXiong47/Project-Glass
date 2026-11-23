@@ -16,6 +16,7 @@ zeek_cmd = [
     "sudo", "/opt/zeek/bin/zeek",
     "-i", interface,
     "Log::default_logdir=/var/log/zeek",
+    "LogAscii::use_json=T",   # the app's log reader reads Zeek's JSON logs
 ]
 
 # Launch both processes simultaneously

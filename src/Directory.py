@@ -7,7 +7,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Directory(Enum):
 
     BASE_DIRECTORY = BASE_DIR
-    CONFIG = BASE_DIR / 'export_config'
     EXPORT_MODEL = BASE_DIR / "model"
     EXPORT_LOG = BASE_DIR / "export_log"
     EXPORT_DEVICE_NAME = BASE_DIR / "device_name"

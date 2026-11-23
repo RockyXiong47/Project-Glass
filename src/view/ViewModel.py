@@ -1,12 +1,14 @@
 import logging
 import os
 import threading
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from src.config.Config import Config
 from src.Directory import Directory
+from src.machine_learning_algorithm.anomaly_scorer import AnomalyScorer
 from src.object_class.TrafficObject import SnortAlert, TrafficObject
 from src.object_class.TrafficRepository import TrafficRepository
 from src.parser_exporter.json_exporter import JsonExporter
@@ -31,11 +33,17 @@ class ViewModel:
 
     def __init__(
             self,
-            config: Config | None = Config(),
+            config: Config | None = None,
             traffic_repo: TrafficRepository | None = None,
+            anomaly_scorer: AnomalyScorer | None = None,
     ):
         self._traffic_repo = traffic_repo or TrafficRepository()
         self._config = config or Config()
+
+        # Scores new traffic with the trained per-device model (see train_per_device.py).
+        # With no saved model it does nothing, and anomaly scores stay at their default.
+        self._scorer = anomaly_scorer if anomaly_scorer is not None else AnomalyScorer.load()
+        self._anomalies: deque = deque(maxlen=1000)   # newest flagged windows
 
         # Directories
         self.zeek_directory: Path = Path(self._config.zeek_log_dir)
@@ -94,6 +102,16 @@ class ViewModel:
 
     def get_alerts(self) -> list[SnortAlert]:
         return self._traffic_repo.get_alerts()
+
+    @property
+    def model_loaded(self) -> bool:
+        """True if a trained model is scoring traffic."""
+        return self._scorer.is_ready
+
+    def get_anomalies(self) -> list:
+        """Flagged windows, oldest first: WindowScore(device_name, window_start,
+        anomaly_score, is_anomaly). window_start is in seconds since 1970."""
+        return list(self._anomalies)
 
     def row_values(self, traffic: TrafficObject) -> tuple[str, ...]:
         """Display strings for one table row, in column_config order."""
@@ -225,6 +243,14 @@ class ViewModel:
         items = self._readers[source].read_new()
         traffic = [item for item in items if isinstance(item, TrafficObject)]
         alerts = [item for item in items if isinstance(item, SnortAlert)]
+
+        # Score before storing and notifying, so the View gets traffic with its scores.
+        if traffic:
+            try:
+                flagged = [w for w in self._scorer.score(traffic) if w.is_anomaly]
+                self._anomalies.extend(flagged)
+            except Exception:  # a scoring problem must not stop logs from being read
+                logger.exception("Scoring new traffic failed")
 
         if traffic:
             self._traffic_repo.add_many(traffic)
