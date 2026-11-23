@@ -270,6 +270,20 @@ rate_filter =
 -- additional logs
 --packet_capture = { }
 --file_log = { }
+--std_connector = { }; extractor = default_extractor
+
+alert_json =
+{
+    file = true,
+    fields = 'timestamp iface src_addr src_port dst_addr dst_port proto action msg priority class sid'
+}
+
+alert_fast =
+{
+    file = true,
+    packet = false, -- Set to true if you want raw packet dumps included
+    limit = 100
+}
 
 ---------------------------------------------------------------------------
 -- 8. configure tweaks
