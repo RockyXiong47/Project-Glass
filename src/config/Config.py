@@ -4,34 +4,60 @@ from pathlib import Path
 
 from _pytest.config import Config
 
+from src.Directory import Directory
+from src.parser_exporter.json_exporter import JsonExporter
+from src.parser_exporter.json_parser import JsonParser
+
 
 @dataclass
 class Config:
     # Input: where to read logs from - user-supplied varies per machine
-    zeek_log_dir: Path
-    snort_log_dir: Path
-    zeek_open_dir: Path
-    snort_open_dir: Path
 
-    #User-configured settings
-    poll_interval_seconds: int = 5
-    confidence_threshold: float = 0.7
-    auto_block: bool = True
-    log_level: str = 'INFO'
-    monitored_devices: list[str] = field(default_factory=list)
+    def __init__(
+            self,
+            zeek_log_dir: Path = Path("/opt/zeek/logs/current"),
+            snort_log_dir: Path = Path("/var/snort/logs/current"),
+            zeek_poll_interval_seconds: int = 60,
+            snort_poll_interval_seconds: int = 60,
+            auto_block: bool = False,
+    ):
+        self.zeek_log_dir: Path = zeek_log_dir
+        self.snort_log_dir: Path = snort_log_dir
+        self.zeek_poll_interval_seconds: int = zeek_poll_interval_seconds
+        self.snort_poll_interval_seconds: int = snort_poll_interval_seconds
+
+        self.auto_block: bool = auto_block
+
+
+    def to_dict(self) -> dict:
+        return {
+            "zeek_log_dir": self.zeek_log_dir,
+            "snort_log_dir": self.snort_log_dir,
+            "poll_interval_seconds": self.zeek_poll_interval_seconds,
+            "confidence_threshold": self.zeek_poll_interval_seconds,
+            "auto_block": self.auto_block,
+        }
 
     @classmethod
-    def from_file(cls, path: str | Path) -> Config:
-        with open(path, 'r') as f:
-            data = json.load(f)
-        data["zeek_log_dir"] = Path(data["zeek_log_dir"])
-        data["snort_log_dir"] = Path(data["snort_log_dir"])
-        data["poll_interval_seconds"] = data["poll_interval_seconds"]
-        data["confidence_threshold"] = data["confidence_threshold"]
-        data["auto_block"] = data["auto_block"]
-        data["log_level"] = data["log_level"]
-        data["monitored_devices"] = data["monitored_devices"]
-        return cls(**data)
+    def from_dict(cls, data: dict | None) -> Config:
+        data = data or {}
+        return cls(
+            zeek_log_dir=Path(data.get("zeek_log_dir") or Path("/opt/zeek/logs/current")),
+            snort_log_dir=Path(data.get("snort_log_dir") or Path("/var/snort/logs/current")),
+            zeek_poll_interval_seconds=data.get("zeek_poll_interval_seconds", 60),
+            snort_poll_interval_seconds=data.get("snort_poll_interval_seconds", 60),
+            auto_block=data.get("auto_block", False),
+        )
+
+    def load(self):
+        config_path = Directory.EXPORT_CONFIG.get_dir() / "config.json"
+        config_dict = JsonParser.parse(config_path)
+
+        self.from_dict(config_dict)
+
+    def export(self) -> None:
+        config_path = Directory.EXPORT_CONFIG.get_dir() / "config.json"
+        JsonExporter.export(self.to_dict(), config_path)
 
 
     def set_zeek_log_dir(self, zeek_log_dir: Path) -> None:
@@ -40,13 +66,11 @@ class Config:
     def set_snort_log_dir(self, snort_log_dir: Path) -> None:
         self.snort_log_dir = snort_log_dir
 
-    def to_dict(self) -> dict:
-        return {
-            "zeek_log_dir": self.zeek_log_dir,
-            "snort_log_dir": self.snort_log_dir,
-            "poll_interval_seconds": self.poll_interval_seconds,
-            "confidence_threshold": self.confidence_threshold,
-            "auto_block": self.auto_block,
-            "log_level": self.log_level,
-            "monitored_devices": self.monitored_devices,
-        }
+    def set_zeek_poll_interval_seconds(self, zeek_poll_interval_seconds: int) -> None:
+        self.zeek_poll_interval_seconds = zeek_poll_interval_seconds
+
+    def set_snort_poll_interval_seconds(self, snort_poll_interval_seconds: int) -> None:
+        self.snort_poll_interval_seconds = snort_poll_interval_seconds
+
+    def set_auto_block(self, auto_block: bool) -> None:
+        self.auto_block = auto_block
