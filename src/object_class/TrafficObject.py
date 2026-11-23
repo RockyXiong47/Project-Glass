@@ -1,8 +1,6 @@
-from dataclasses import dataclass
-
 from src.object_class.dhcp_resolver import DeviceResolver
 
-@dataclass
+
 class TrafficObject:
     """Traffic Object Class represents each individual packet coming in and out of your internet
     router or switch"""
@@ -31,6 +29,10 @@ class TrafficObject:
         self.out_bound = out_bound
         self.in_bound = in_bound
         self.anomaly_score = anomaly_score
+
+    def __repr__(self):
+        return (f"TrafficObject({self.device_name!r}, {self.source_IP}:{self.source_port} -> "
+                f"{self.destination_IP}:{self.destination_port}, {self.protocol})")
 
     # to allow for JSON exporting
     def to_dict(self):
@@ -79,8 +81,9 @@ class TrafficObject:
             self.device_name = resolver.resolve(self.destination_IP)
             self.out_bound = False
             self.in_bound = True
+
         else:
-            # neither end is known to be local
+            # neither end is known to be local (e.g. the sensor sits outside the router);
             # name the source IP instead of leaving device_name as None
             self.device_name = resolver.resolve(self.source_IP)
             self.out_bound = False
