@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.Directory import Directory
+from src.config.Config import Config
 from src.object_class.TrafficObject import SnortAlert, TrafficObject
 from src.object_class.TrafficRepository import TrafficRepository
 from src.parser_exporter.json_exporter import JsonExporter
@@ -30,22 +31,19 @@ class ViewModel:
 
     def __init__(
             self,
-            zeek_dir,
-            zeek_interval,
-            snort_dir,
-            snort_interval,
+            config: Config | None = Config(),
             traffic_repo: TrafficRepository | None = None,
     ):
         self._traffic_repo = traffic_repo or TrafficRepository()
-        self._traffic_repo.load()
+        self._config = config or Config()
 
         # Directories
-        self.zeek_directory = Path(zeek_dir)
-        self.snort_directory = Path(snort_dir)
+        self.zeek_directory: Path = Path(self._config.zeek_log_dir)
+        self.snort_directory: Path = Path(self._config.snort_log_dir)
 
         # Polling intervals
-        self.zeek_poll_interval = zeek_interval
-        self.snort_poll_interval = snort_interval
+        self.zeek_poll_interval: int = self._config.zeek_poll_interval_seconds
+        self.snort_poll_interval: int = self._config.snort_poll_interval_seconds
 
         # Directory snapshots
         self._zeek_snapshot: dict[str, tuple[int, int]] = {}
