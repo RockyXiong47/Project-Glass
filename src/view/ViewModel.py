@@ -5,8 +5,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.Directory import Directory
 from src.config.Config import Config
+from src.Directory import Directory
 from src.object_class.TrafficObject import SnortAlert, TrafficObject
 from src.object_class.TrafficRepository import TrafficRepository
 from src.parser_exporter.json_exporter import JsonExporter

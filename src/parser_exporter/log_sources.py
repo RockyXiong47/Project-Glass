@@ -32,7 +32,6 @@ def format_epoch(ts) -> str:
 def dhcp_record(record: dict, resolver) -> None:
     """dhcp.log feeds the device-name tables and produces no object of its own."""
     resolver.learn_dhcp(record)
-    return None
 
 
 def zeek_conn_record(record: dict, resolver) -> TrafficObject | None:

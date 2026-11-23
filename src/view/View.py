@@ -1,7 +1,7 @@
 import queue
 from tkinter import ttk
 
-import customtkinter as ctk  # noqa: F401 - kept for the CustomTkinter UI
+import customtkinter as ctk
 
 from src.view.ViewModel import ViewModel
 

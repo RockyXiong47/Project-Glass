@@ -1,5 +1,4 @@
-import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from _pytest.config import Config

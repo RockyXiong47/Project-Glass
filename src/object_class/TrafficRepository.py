@@ -1,8 +1,8 @@
 from threading import Lock
 
 from src.Directory import Directory
-from src.object_class.TrafficObject import TrafficObject, SnortAlert
 from src.object_class.dhcp_resolver import DeviceResolver
+from src.object_class.TrafficObject import SnortAlert, TrafficObject
 from src.parser_exporter.json_exporter import JsonExporter
 from src.parser_exporter.json_parser import JsonParser
 

@@ -1,9 +1,9 @@
 
-import pytest
 from unittest.mock import Mock
 
-from src.object_class.TrafficObject import TrafficObject, SnortAlert
+import pytest
 
+from src.object_class.TrafficObject import SnortAlert, TrafficObject
 
 # ==========================================================
 # TrafficObject Tests

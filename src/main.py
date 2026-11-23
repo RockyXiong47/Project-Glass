@@ -1,10 +1,8 @@
-import argparse
-from pathlib import Path
 
+from src.config.Config import Config
 from src.object_class.TrafficRepository import TrafficRepository
 from src.view.View import View
 from src.view.ViewModel import ViewModel
-from src.config.Config import Config
 
 
 def main():
