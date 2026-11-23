@@ -135,15 +135,22 @@ class ViewModel:
 
     def subscribe_data_changed(
             self,
-            callback: Callable[[list[TrafficObject], list[SnortAlert]], None]
-    ) -> None:
+            callback,
+    ):
         """
         Register a callback to receive (new_traffic, new_alerts) whenever new log lines arrive.
 
         It runs on a polling thread, so don't touch widgets in it: hand the data to the
         UI thread (for example by putting it on a queue that the View drains with after()).
         """
+
         self._data_listeners.append(callback)
+
+        def unsubscribe():
+            if callback in self._data_listeners:
+                self._data_listeners.remove(callback)
+
+        return unsubscribe
 
     def _scan(self, directory: Path) -> dict[str, tuple[int, int]]:
         if not directory.exists():
@@ -300,13 +307,15 @@ class ViewModel:
         zeek_thread = threading.Thread(
             target=self._run_loop,
             args=("zeek", self.zeek_poll_interval),
-            daemon=True
+            daemon=True,
+            name="zeek-polling-thread"
         )
 
         snort_thread = threading.Thread(
             target=self._run_loop,
             args=("snort", self.snort_poll_interval),
-            daemon=True
+            daemon=True,
+            name="snort-polling-thread"
         )
 
         self._threads = [zeek_thread, snort_thread]

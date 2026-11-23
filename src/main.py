@@ -7,16 +7,37 @@ from src.view.ViewModel import ViewModel
 
 def main():
 
+    # Load application configuration
     config = Config()
     config.load()
+
+    # Load previously saved traffic
     traffic_repo = TrafficRepository()
     traffic_repo.load()
 
+    # Initialize ViewModel
+    view_model = ViewModel(
+        config=config,
+        traffic_repo=traffic_repo
+    )
 
-    view_model = ViewModel(config, traffic_repo)
+    # Initialize View
     view = View(view_model)
-    view_model.start_background_polling()
-    view.mainloop()
+
+    try:
+        # Start background log monitoring
+        view_model.start_background_polling()
+
+        # Start GUI
+        view.mainloop()
+
+    finally:
+        # Stop threads and save application data
+        try:
+            view_model.shutdown()
+
+        finally:
+            config.export()
 
 
 if __name__ == "__main__":
