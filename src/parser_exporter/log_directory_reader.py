@@ -76,6 +76,11 @@ class LogDirectoryReader:
             if not source.directory.is_dir():
                 continue
             for path in sorted(source.directory.glob(source.file_pattern)):
+                # Decoders for formats with a header (Zeek's tab-separated logs) read it first,
+                # so lines can be decoded even when reading resumes mid-file.
+                start_file = getattr(source.decode, "start_file", None)
+                if start_file is not None:
+                    start_file(path)
                 for line in self._read_new_lines(path):
                     record = source.decode(line)
                     if record is None:

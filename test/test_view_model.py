@@ -10,7 +10,8 @@ import threading
 from datetime import datetime, timedelta
 
 import pytest
-from traffic_samples import MONDAY_9AM, device_traffic
+from test_train import write_conn_log
+from traffic_samples import MONDAY_9AM, device_traffic, normal_traffic
 
 from src.config.Config import Config
 from src.Directory import Directory
@@ -389,3 +390,42 @@ def test_scoring_failure_does_not_stop_reading(folders, caplog):
 
     assert len(view_model.get_recent_traffic()) == 1
     assert "Scoring new traffic failed" in caplog.text
+
+
+# ------------------------------------------------------------ Zeek tab-separated logs
+
+
+def test_reads_zeek_tab_separated_conn_log(view_model, folders):
+    # Zeek's default format: a "#fields"/"#types" header, then tab-separated rows
+    zeek, _ = folders
+    records = normal_traffic(5)
+    for record in records:
+        record["src_ip"], record["dst_ip"] = DEVICE_IP, "8.8.8.8"
+    write_conn_log(zeek / "conn.log", records)
+
+    view_model.poll_once("zeek")
+
+    traffic = view_model.get_recent_traffic()
+    assert len(traffic) == 5
+    assert traffic[0].device_name == DEVICE
+    assert traffic[0].source_IP == DEVICE_IP
+    assert traffic[0].protocol in ("TCP", "UDP")
+    assert traffic[0].time_stamp.startswith("2017-07-0")
+
+
+def test_tab_separated_log_resumes_mid_file_after_restart(folders):
+    zeek, snort = folders
+    log = zeek / "conn.log"
+    write_conn_log(log, normal_traffic(3))
+    first = make_view_model(zeek, snort)
+    first.poll_once("zeek")
+    first.shutdown()
+
+    # New rows appended after the header was already read
+    more = write_conn_log(zeek / "more.tmp", normal_traffic(2, seed=9)).read_text(encoding="utf-8")
+    rows = [line for line in more.splitlines() if not line.startswith("#")]
+    write_lines(log, rows, append=True)
+    second = make_view_model(zeek, snort)
+    second.poll_once("zeek")
+
+    assert len(second.get_recent_traffic()) == 2

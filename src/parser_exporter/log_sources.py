@@ -3,8 +3,8 @@ from datetime import datetime
 from pathlib import Path
 
 from src.object_class.TrafficObject import SnortAlert, TrafficObject
-from src.parser_exporter import snort_parser
-from src.parser_exporter.log_directory_reader import LogSource
+from src.parser_exporter import snort_parser, zeek_parser
+from src.parser_exporter.log_directory_reader import LogSource, decode_json
 from src.parser_exporter.snort_to_alerts import record_to_alert
 
 
@@ -122,14 +122,82 @@ def snort_fast_record(record: dict, resolver) -> SnortAlert | None:
     return alert
 
 
+class ZeekLineDecoder:
+    """Decodes Zeek log lines in either format Zeek writes.
+
+    JSON lines (LogAscii::use_json=T) are decoded as they are. Tab-separated lines (Zeek's
+    default) need the file's "#fields" and "#types" header, so start_file() reads that header
+    before any lines of the file are decoded, even when reading resumes mid-file. Each line
+    becomes a dict keyed by Zeek's own field names ("id.orig_h", "ts", ...), the same as JSON.
+    """
+
+    HEADER_BYTES = 64 * 1024   # Zeek headers are a few hundred bytes
+
+    def __init__(self):
+        self._headers: dict[Path, dict] = {}
+        self._path: Path | None = None
+
+    @staticmethod
+    def _new_header() -> dict:
+        return {"separator": "\t", "set_separator": ",", "empty_field": "(empty)",
+                "unset_field": "-", "fields": None, "types": None, "path": None}
+
+    def start_file(self, path: Path) -> None:
+        """Read the header at the top of the file (it changes when Zeek rotates the log)."""
+        self._path = path
+        header = self._new_header()
+        try:
+            with open(path, "rb") as f:
+                top = f.read(self.HEADER_BYTES)
+        except OSError:
+            top = b""
+        for raw in top.splitlines():
+            text = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+            if not text.startswith("#"):
+                break
+            zeek_parser.read_header_line(text, header)
+        self._headers[path] = header
+
+    def __call__(self, line: bytes) -> dict | None:
+        text = line.decode("utf-8", errors="replace").rstrip("\r\n")
+        if not text.strip():
+            return None
+        if text.lstrip().startswith("{"):
+            return decode_json(line)
+
+        header = self._headers.setdefault(self._path, self._new_header())
+        if text.startswith("#"):
+            zeek_parser.read_header_line(text, header)
+            return None
+        fields = header["fields"]
+        if not fields:
+            return None   # no header seen: not a tab-separated Zeek log
+        values = text.split(header["separator"])
+        if len(values) != len(fields):
+            return None
+        types = header["types"] or ["string"] * len(values)
+        record = {}
+        for name, value, zeek_type in zip(fields, values, types):
+            converted = zeek_parser.convert_value(value, zeek_type, header)
+            if zeek_type == "time" and isinstance(converted, str):
+                # epoch seconds, as in Zeek's JSON logs
+                try:
+                    converted = float(converted)
+                except ValueError:
+                    pass
+            record[name] = converted
+        return record
+
+
 # ---- sources: which folder and files each converter reads ----
 
 def zeek_sources(directory) -> list[LogSource]:
     directory = Path(directory)
     return [
         # dhcp.log first, so device names are known before conn.log lines are converted
-        LogSource("zeek-dhcp", directory, "dhcp.log", dhcp_record),
-        LogSource("zeek-conn", directory, "conn.log", zeek_conn_record),
+        # Zeek writes tab-separated logs by default, or JSON with LogAscii::use_json=T
+        LogSource("zeek-dhcp", directory, "dhcp.log", dhcp_record, ZeekLineDecoder()),
+        LogSource("zeek-conn", directory, "conn.log", zeek_conn_record, ZeekLineDecoder()),
     ]
 
 
