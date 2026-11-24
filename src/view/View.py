@@ -438,37 +438,36 @@ class View(ctk.CTk):
                 )
 
     def _process_pending_events(self):
-        def _process_pending_events(self):
-            """
-            Processes a limited number of traffic objects
-            per UI tick.
-            """
+        """
+        Processes a limited number of traffic objects
+        per UI tick.
+        """
 
-            processed = 0
+        processed = 0
 
-            while processed < EVENTS_PER_TICK:
+        while processed < EVENTS_PER_TICK:
 
-                # Process traffic already removed from a queue batch
-                if not self._pending_traffic:
+            # Process traffic already removed from a queue batch
+            if not self._pending_traffic:
 
-                    try:
-                        traffic, _alerts = self._ui_events.get_nowait()
+                try:
+                    traffic, _alerts = self._ui_events.get_nowait()
 
-                    except queue.Empty:
-                        break
+                except queue.Empty:
+                    break
 
-                    self._pending_traffic.extend(traffic)
+                self._pending_traffic.extend(traffic)
 
-                if not self._pending_traffic:
-                    continue
+            if not self._pending_traffic:
+                continue
 
-                item = self._pending_traffic.pop(0)
+            item = self._pending_traffic.pop(0)
 
-                self.insert_row(item)
+            self.insert_row(item)
 
-                processed += 1
+            processed += 1
 
-            self._trim_table()
+        self._trim_table()
 
     # ---------------------------------------------------------
     # APPLICATION SHUTDOWN

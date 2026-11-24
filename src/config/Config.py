@@ -34,10 +34,10 @@ class Config:
 
         return cls(
             zeek_log_dir=Path(
-                data.get("zeek_log_dir") or "/opt/zeek/logs/current"
+                data.get("zeek_log_dir") or "/var/zeek/log"
             ),
             snort_log_dir=Path(
-                data.get("snort_log_dir") or "/var/snort/logs/current"
+                data.get("snort_log_dir") or "/var/snort/log"
             ),
             zeek_poll_interval_seconds=int(
                 data.get("zeek_poll_interval_seconds", 60)
