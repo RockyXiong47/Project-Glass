@@ -9,8 +9,8 @@ from src.parser_exporter.json_parser import JsonParser
 @dataclass
 class Config:
     # Input directories
-    zeek_log_dir: Path = Path("/opt/zeek/logs/current")
-    snort_log_dir: Path = Path("/var/snort/logs/current")
+    zeek_log_dir: Path = Path("/var/log/zeek/current")
+    snort_log_dir: Path = Path("/var/log/snort")
 
     # Polling intervals
     zeek_poll_interval_seconds: int = 60
