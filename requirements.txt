@@ -3,5 +3,6 @@ ruff
 customtkinter
 scikit-learn
 matplotlib
+numpy
 pandas
 pandas-stubs
