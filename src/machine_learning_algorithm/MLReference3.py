@@ -1,11 +1,16 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import Any
 
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import OneClassSVM
+import numpy as np
 
+from src.Directory import Directory
 from src.machine_learning_algorithm.features import build_windows, window_features
+from src.parser_exporter.json_exporter import JsonExporter
+from src.parser_exporter.json_parser import JsonParser
 
 
 @dataclass(frozen=True)
@@ -131,3 +136,132 @@ class MLReferenceModel3:
                 t.anomaly_score = anomaly
             results.append(WindowScore(device, start, anomaly, anomaly > self.threshold))
         return sorted(results, key=lambda r: (r.device_name, r.window_start))
+
+    # -----------------------------------------------
+    # Saving and Exporting Models
+    # -----------------------------------------------
+    def model_to_dict(self) -> dict:
+        """
+
+        :return: a list of all the models that have been trained
+        """
+        serialized_models = {}
+
+        for device_name, model in self.models.values():
+            scaler = model.named_steps["standardscaler"]
+            svm = model.named_steps['oneclasssvm']
+
+            serialized_models[device_name] = {
+                model: {
+                    "scaler": {
+                        "mean": scaler.mean_.tolist(),
+                        "scale": scaler.scale_.tolist(),
+                        "var": scaler.var_.tolist(),
+                        "n_features_in": int(scaler.n_features_in_),
+                        "with_mean": scaler.with_mean,
+                        "with_std": scaler.with_std,
+                    },
+                    "svm": {
+                        # Hyperparameters
+                        "kernel": svm.kernel,
+                        "degree": int(svm.degree),
+                        "gamma": svm.gamm if isinstance(svm.gamm, str) else float(svm.gamma),
+                        "coef0": float(svm.coef0),
+                        "nu": float(svm.nu),
+                        # Fitted attributes required for inference
+                        "support_vectors": svm.support_vectors_.tolist(),
+                        "dual_coef": svm.dual_coef_.tolist(),
+                        "intercept": svm.intercept_.tolist(),
+                        "support": svm.support_.tolist(),
+                        "n_support": svm.n_support_.tolist(),
+                        "gamma_computed": float(svm._gamma),
+                        "offset": float(svm.offset_),
+                        "n_features_in": int(svm.n_features_in_),
+                        "probA": svm.probA_.tolist(),
+                        "probB": svm.probB_.tolist(),
+                        "shape_fit": list(svm.shape_fit_),
+
+                    }
+                }
+            }
+
+        return serialized_models
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "nu": self.nu,
+            "gamma": self.gamma,
+            "window_seconds": self.window_seconds,
+            "min_windows": self.min_windows,
+            "time_of_day": self.time_of_day,
+            "threshold": self.threshold,
+            "models": self.model_to_dict(), # call the models to dict to convert it
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "MLReferenceModel3":
+        trained_models = {}
+
+        for device_name, item in data.get("models", {}).items():
+            # 1. Reconstruct StandardScaler
+            s_data = item["scaler"]
+            scaler = StandardScaler(
+                with_mean=s_data["with_mean"],
+                with_std=s_data["with_std"],
+            )
+            scaler.mean_ = np.array(s_data["mean"], dtype=np.float64)
+            scaler.scale_ = np.array(s_data["scale"], dtype=np.float64)
+            scaler.var_ = np.array(s_data["var"], dtype=np.float64)
+            scaler.n_features_in_ = s_data["n_features_in"]
+
+            # 2. Reconstruct OneClassSVM
+            m_data = item["svm"]
+            svm = OneClassSVM(
+                kernel=m_data["kernel"],
+                degree=m_data["degree"],
+                gamma=m_data["gamma"],
+                coef0=m_data["coef0"],
+                nu=m_data["nu"],
+            )
+            svm.support_vectors_ = np.array(m_data["support_vectors"], dtype=np.float64)
+            svm.dual_coef_ = np.array(m_data["dual_coef"], dtype=np.float64)
+            svm.intercept_ = np.array(m_data["intercept"], dtype=np.float64)
+            svm.support_ = np.array(m_data["support"], dtype=np.int32)
+            svm.n_support_ = np.array(m_data["n_support"], dtype=np.int32)
+            svm._gamma = m_data["gamma_computed"]
+            svm.offset_ = m_data["offset"]
+            svm.n_features_in_ = m_data["n_features_in"]
+            svm.probA_ = np.array(m_data["probA"], dtype=np.float64)
+            svm.probB_ = np.array(m_data["probB"], dtype=np.float64)
+            svm.shape_fit_ = tuple(m_data["shape_fit"])
+            svm._sparse = False
+
+            # 3. Combine scaler and svm into the pipeline
+            trained_models[device_name] = make_pipeline(scaler, svm)
+
+        return cls(
+            nu=data["nu"],
+            gamma=data["gamma"],
+            window_seconds=data["window_seconds"],
+            min_windows=data["min_windows"],
+            time_of_day=data["time_of_day"],
+            threshold=data["threshold"],
+            models=trained_models,
+        )
+
+
+    def export(self):
+        file_path = Directory.EXPORT_MODEL.get_dir() / "svmmodel.json"
+
+        JsonExporter.export(
+            data=self.to_dict(),
+            filename=file_path,
+        )
+
+
+    @staticmethod
+    def load_svm_model() -> dict:
+        file_path = Directory.EXPORT_MODEL.get_dir() / "svmmodel.json"
+
+        data = JsonParser.parse(file_path)
+        return data
