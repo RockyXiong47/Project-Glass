@@ -9,6 +9,7 @@ from pathlib import Path
 from src.config.Config import Config
 from src.Directory import Directory
 from src.machine_learning_algorithm.anomaly_scorer import AnomalyScorer
+from src.machine_learning_algorithm.MLReference3 import MLReferenceModel3
 from src.object_class.TrafficObject import SnortAlert, TrafficObject
 from src.object_class.TrafficRepository import TrafficRepository
 from src.parser_exporter.json_exporter import JsonExporter
@@ -42,8 +43,12 @@ class ViewModel:
 
         # Scores new traffic with the trained per-device model (see train_per_device.py).
         # With no saved model it does nothing, and anomaly scores stay at their default.
-        self._scorer = anomaly_scorer if anomaly_scorer is not None else AnomalyScorer.load()
-        self._anomalies: deque = deque(maxlen=1000)   # newest flagged windows
+        self._scorer = anomaly_scorer.load() if anomaly_scorer is not None else AnomalyScorer(
+            model=MLReferenceModel3(), # keep this part in mind maybe we may want to make it so that we can config this part
+        )
+        self._anomalies: deque = deque(maxlen=1000) # newest flagged windows
+        self.train_interval_check: float = 1000
+        self.traffic_addition = 0
 
         # Directories
         self.zeek_directory: Path = Path(self._config.zeek_log_dir)
@@ -248,7 +253,12 @@ class ViewModel:
     def _ingest(self, source: str) -> tuple[list[TrafficObject], list[SnortAlert]]:
         """Read the new lines for one source and store them in the repository."""
         items = self._readers[source].read_new()
-        traffic = [item for item in items if isinstance(item, TrafficObject)]
+        traffic = []
+        for item in items:
+            if isinstance(item, TrafficObject):
+                traffic =[item]
+                self.traffic_addition += 1 # this is to count the additional items
+
         alerts = [item for item in items if isinstance(item, SnortAlert)]
 
         # Score before storing and notifying, so the View gets traffic with its scores.
@@ -258,6 +268,7 @@ class ViewModel:
                 self._anomalies.extend(flagged)
             except Exception:  # a scoring problem must not stop logs from being read
                 logger.exception("Scoring new traffic failed")
+                print("Scoring new traffic failed")
 
         if traffic:
             self._traffic_repo.add_many(traffic)
@@ -293,6 +304,22 @@ class ViewModel:
                 logger.exception("Polling %s failed; will retry", source)
             self._stop_event.wait(interval)
 
+    def _train_model(
+            self,
+            interval: float,
+    ):
+        while not self._stop_event.is_set():
+            try:
+                if self.traffic_addition >= 500:
+                    traffic_list = self._traffic_repo.get_all_traffic()
+                    self._scorer.train_scorer_model(traffic_list)
+                    self.traffic_addition = 0 # reset so it can train after 500 traffic
+            except Exception:
+                logger.exception("Traffic model training failed")
+
+            self._stop_event.wait(interval)
+
+
     # Start background polling
     def start_background_polling(self) -> None:
         """
@@ -316,6 +343,13 @@ class ViewModel:
             args=("snort", self.snort_poll_interval),
             daemon=True,
             name="snort-polling-thread"
+        )
+
+        ml_model_thread = threading.Thread(
+            target=self._train_model,
+            args=(self.train_interval_check),
+            daemon=True,
+            name="train-model-thread"
         )
 
         self._threads = [zeek_thread, snort_thread]
@@ -354,6 +388,10 @@ class ViewModel:
         self.stop_background_polling()
         self._traffic_repo.export()   # traffic first, then positions: a crash in between
                                       # re-reads a few lines instead of losing them
+
+
+        self._scorer.save()
+
         JsonExporter.export(
             {source: reader.state for source, reader in self._readers.items()},
             self._reader_state_path(),
