@@ -119,6 +119,8 @@ class View(ctk.CTk):
             ("Device", self.show_devices),
             ("Summary", self.show_summary),
             ("Settings", self.show_settings),
+            ("Train Model", self.view_model.train_model_button()),
+            ("Score All", self.view_model.score_all_button())
         ]
 
         for name, callback in options:
