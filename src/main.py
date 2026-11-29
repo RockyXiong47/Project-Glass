@@ -1,4 +1,4 @@
-
+from machine_learning_algorithm.anomaly_scorer import AnomalyScorer
 from src.config.Config import Config
 from src.object_class.TrafficRepository import TrafficRepository
 from src.view.View import View
@@ -14,6 +14,9 @@ def main():
     # Load previously saved traffic
     traffic_repo = TrafficRepository()
     traffic_repo.load()
+
+    # Load previously saved anomaly scorer
+    scorer = AnomalyScorer().load_from_file()
 
     # Initialize ViewModel
     view_model = ViewModel(
