@@ -262,9 +262,7 @@ class MLReferenceModel3:
         data = JsonParser.parse(file_path)
 
         if data is None:
-            raise FileNotFoundError(
-                f"Could not load SVM model: {file_path}"
-            )
+            return MLReferenceModel3()
 
         if not isinstance(data, dict):
             raise ValueError("Invalid SVM model JSON structure")
