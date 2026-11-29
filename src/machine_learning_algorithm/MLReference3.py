@@ -2,10 +2,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
+import numpy as np
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import OneClassSVM
-import numpy as np
 
 from src.Directory import Directory
 from src.machine_learning_algorithm.features import build_windows, window_features
@@ -30,7 +30,11 @@ class MLReferenceModel3:
             min_windows: int = 20,
             time_of_day: bool = False,
             threshold: float = 0.5,
+            models=None,
     ):
+        if models is None:
+            models = {}
+
         if not 0 < nu <=1:
             raise ValueError("nu must be between 0 and 1")
 
@@ -50,7 +54,7 @@ class MLReferenceModel3:
         # Flag windows scoring above this. A small margin keeps windows sitting right on the
         # SVM boundary from being flagged by numerical noise; tune it on held-out normal traffic.
         self.threshold = threshold
-        self.models: dict[str, Pipeline] = {}
+        self.models: dict[str, Pipeline] = models
 
 
     def train(self, traffic_objects) -> dict[str, int]:
@@ -199,7 +203,7 @@ class MLReferenceModel3:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "MLReferenceModel3":
+    def _from_dict(cls, data: dict[str, Any]) -> "MLReferenceModel3":
         trained_models = {}
 
         for device_name, item in data.get("models", {}).items():
@@ -260,8 +264,9 @@ class MLReferenceModel3:
 
 
     @staticmethod
-    def load_svm_model() -> dict:
+    def load_svm_model() -> MLReferenceModel3:
         file_path = Directory.EXPORT_MODEL.get_dir() / "svmmodel.json"
 
         data = JsonParser.parse(file_path)
-        return data
+        models = MLReferenceModel3._from_dict(data)
+        return models
