@@ -27,6 +27,8 @@ import joblib
 
 from src.Directory import Directory
 from src.machine_learning_algorithm.features import build_windows
+from src.machine_learning_algorithm.MLReference3 import MLReferenceModel3
+from src.object_class.TrafficObject import TrafficObject
 
 MODEL_FILE_NAME = "per_device_model.joblib"
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -65,7 +67,7 @@ class AnomalyScorer:
             buffer_minutes: How much recent traffic to keep, so windows that span
                 two polls are scored with all their connections.
         """
-        self.model = model
+        self.model: MLReferenceModel3 = model
         self.buffer_minutes = buffer_minutes
         self._buffer = []  # recent TrafficObjects, oldest first
         self._lock = Lock()
@@ -79,6 +81,12 @@ class AnomalyScorer:
         path = model_path()
         model = joblib.load(path) if path.exists() else None
         return cls(model, buffer_minutes)
+
+    def save(self):
+        self.model.export()
+
+    def load_from_file(self, file_path: Path):
+        self.model = MLReferenceModel3.load_svm_model()
 
     @property
     def is_ready(self) -> bool:
@@ -126,3 +134,10 @@ class AnomalyScorer:
             # The model sets anomaly_score on every object it's given (None for
             # devices it has no baseline for).
             return self.model.score(to_score)
+
+    def train_scorer_model(self, traffic_objects: list[TrafficObject]) -> None:
+        with self._lock:
+            if isinstance(self.model, MLReferenceModel3):
+                self.model.train(traffic_objects)
+            else:
+                print("There is no currently attached Model")
