@@ -1,11 +1,9 @@
 import queue
-import tkinter as tk
 from tkinter import ttk
 
 import customtkinter as ctk
 
 from src.view.ViewModel import ViewModel
-from src.object_class.TrafficObject import TrafficObject
 
 MAX_TABLE_ROWS = 1000   # oldest rows are dropped past this
 EVENTS_PER_TICK = 200   # batches handled per UI tick, so one tick stays short
@@ -492,6 +490,3 @@ class View(ctk.CTk):
 
         self.destroy()
 
-if __name__ == "__main__":
-    view = View()
-    view.mainloop()
