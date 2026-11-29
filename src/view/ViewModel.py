@@ -304,7 +304,15 @@ class ViewModel:
                 logger.exception("Polling %s failed; will retry", source)
             self._stop_event.wait(interval)
 
-    def _train_model(
+    def train_model_button(self):
+        traffic_list = self._traffic_repo.get_all_traffic()
+        self._scorer.train_scorer_model(traffic_list)
+
+    def score_all_button(self):
+        traffic_list = self._traffic_repo.get_all_traffic()
+        self._scorer.model.score(traffic_list)
+
+    def train_model(
             self,
             interval: float,
     ):
@@ -346,13 +354,13 @@ class ViewModel:
         )
 
         ml_model_thread = threading.Thread(
-            target=self._train_model,
-            args=(self.train_interval_check),
+            target=self.train_model,
+            args=(self.train_interval_check, ),
             daemon=True,
             name="train-model-thread"
         )
 
-        self._threads = [zeek_thread, snort_thread]
+        self._threads = [zeek_thread, snort_thread, ml_model_thread]
 
         for thread in self._threads:
             thread.start()
