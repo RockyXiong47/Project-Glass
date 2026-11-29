@@ -51,6 +51,10 @@ class TrafficRepository:
             self._snort_alerts.extend(alerts)
             self._trim(self._snort_alerts, self._max_alerts)
 
+    def get_all_traffic(self) -> list[TrafficObject]:
+        with self._lock:
+            return self._traffic_objects
+
     # Get the newest traffic (oldest first), as a copy that is safe to loop over
     def get_recent_traffic(self, limit: int = 500) -> list[TrafficObject]:
         with self._lock:
