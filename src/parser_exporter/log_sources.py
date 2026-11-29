@@ -196,8 +196,18 @@ def zeek_sources(directory) -> list[LogSource]:
     return [
         # dhcp.log first, so device names are known before conn.log lines are converted
         # Zeek writes tab-separated logs by default, or JSON with LogAscii::use_json=T
-        LogSource("zeek-dhcp", directory, "dhcp.log", dhcp_record, ZeekLineDecoder()),
-        LogSource("zeek-conn", directory, "conn.log", zeek_conn_record, ZeekLineDecoder()),
+        LogSource(
+            name="zeek-dhcp",
+            directory=directory,
+            file_pattern="dhcp.log",
+            convert=dhcp_record,
+            decode=ZeekLineDecoder()),
+        LogSource(
+            name="zeek-conn",
+            directory=directory,
+            file_pattern="conn.log",
+            convert=zeek_conn_record,
+            decode=ZeekLineDecoder()),
     ]
 
 
