@@ -16,7 +16,8 @@ def main():
     traffic_repo.load()
 
     # Load previously saved anomaly scorer
-    scorer = AnomalyScorer().load_from_file()
+    scorer = AnomalyScorer()
+    scorer.load_from_file()
 
     # Initialize ViewModel
     view_model = ViewModel(

@@ -20,6 +20,52 @@ class WindowScore:
     anomaly_score: float   # bigger = more unusual; flagged when above the model's threshold
     is_anomaly: bool
 
+class FrozenOneClassSVM:
+    """Inference-only scaler + RBF One-Class SVM that saves to / loads from plain JSON."""
+
+    def __init__(self, mean, scale, support_vectors, dual_coef, intercept, gamma):
+        self.mean = np.asarray(mean, dtype=np.float64)
+        self.scale = np.asarray(scale, dtype=np.float64)
+        self.support_vectors = np.asarray(support_vectors, dtype=np.float64)
+        self.dual_coef = np.asarray(dual_coef, dtype=np.float64)   # shape (n_sv,)
+        self.intercept = float(intercept)
+        self.gamma = float(gamma)
+
+    @classmethod
+    def from_pipeline(cls, pipeline):
+        scaler = pipeline.named_steps["standardscaler"]
+        svm = pipeline.named_steps["oneclasssvm"]
+        if svm.kernel != "rbf":
+            raise ValueError("only the rbf kernel is supported")
+        return cls(
+            mean=scaler.mean_,
+            scale=scaler.scale_,
+            support_vectors=svm.support_vectors_,
+            dual_coef=svm.dual_coef_[0],
+            intercept=svm.intercept_[0],
+            gamma=svm._gamma,      # the value computed from gamma="scale" at fit time
+        )
+
+    def decision_function(self, X):
+        X = (np.atleast_2d(np.asarray(X, dtype=np.float64)) - self.mean) / self.scale
+        # squared distance from each row to every support vector
+        d2 = ((X[:, None, :] - self.support_vectors[None, :, :]) ** 2).sum(axis=2)
+        return np.exp(-self.gamma * d2) @ self.dual_coef + self.intercept
+
+    def to_dict(self):
+        return {
+            "mean": self.mean.tolist(),
+            "scale": self.scale.tolist(),
+            "support_vectors": self.support_vectors.tolist(),
+            "dual_coef": self.dual_coef.tolist(),
+            "intercept": self.intercept,
+            "gamma": self.gamma,
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
 class MLReferenceModel3:
     """ One scaler + One-Class SVM per device, trained on that device's normal traffic"""
     def __init__(
@@ -54,7 +100,7 @@ class MLReferenceModel3:
         # Flag windows scoring above this. A small margin keeps windows sitting right on the
         # SVM boundary from being flagged by numerical noise; tune it on held-out normal traffic.
         self.threshold = threshold
-        self.models: dict[str, Pipeline] = models
+        self.models: dict[str, Pipeline | FrozenOneClassSVM] = models
 
 
     def train(self, traffic_objects) -> dict[str, int]:
@@ -145,49 +191,24 @@ class MLReferenceModel3:
     # Saving and Exporting Models
     # -----------------------------------------------
     def model_to_dict(self) -> dict:
-        """
-
-        :return: a list of all the models that have been trained
-        """
         serialized_models = {}
 
-        for device_name, model in self.models.values():
-            scaler = model.named_steps["standardscaler"]
-            svm = model.named_steps['oneclasssvm']
+        for device_name, model in self.models.items():
 
-            serialized_models[device_name] = {
-                model: {
-                    "scaler": {
-                        "mean": scaler.mean_.tolist(),
-                        "scale": scaler.scale_.tolist(),
-                        "var": scaler.var_.tolist(),
-                        "n_features_in": int(scaler.n_features_in_),
-                        "with_mean": scaler.with_mean,
-                        "with_std": scaler.with_std,
-                    },
-                    "svm": {
-                        # Hyperparameters
-                        "kernel": svm.kernel,
-                        "degree": int(svm.degree),
-                        "gamma": svm.gamm if isinstance(svm.gamm, str) else float(svm.gamma),
-                        "coef0": float(svm.coef0),
-                        "nu": float(svm.nu),
-                        # Fitted attributes required for inference
-                        "support_vectors": svm.support_vectors_.tolist(),
-                        "dual_coef": svm.dual_coef_.tolist(),
-                        "intercept": svm.intercept_.tolist(),
-                        "support": svm.support_.tolist(),
-                        "n_support": svm.n_support_.tolist(),
-                        "gamma_computed": float(svm._gamma),
-                        "offset": float(svm.offset_),
-                        "n_features_in": int(svm.n_features_in_),
-                        "probA": svm.probA_.tolist(),
-                        "probB": svm.probB_.tolist(),
-                        "shape_fit": list(svm.shape_fit_),
+            # Convert sklearn Pipeline into an inference-only model
+            if isinstance(model, Pipeline):
+                frozen_model = FrozenOneClassSVM.from_pipeline(model)
 
-                    }
-                }
-            }
+            elif isinstance(model, FrozenOneClassSVM):
+                frozen_model = model
+
+            else:
+                raise TypeError(
+                    f"Unsupported model type for {device_name}: "
+                    f"{type(model).__name__}"
+                )
+
+            serialized_models[device_name] = frozen_model.to_dict()
 
         return serialized_models
 
@@ -203,45 +224,15 @@ class MLReferenceModel3:
         }
 
     @classmethod
-    def _from_dict(cls, data: dict[str, Any]) -> "MLReferenceModel3":
+    def _from_dict(cls, data):
+
+        if not isinstance(data, dict):
+            raise ValueError("Invalid SVM model data")
+
         trained_models = {}
 
-        for device_name, item in data.get("models", {}).items():
-            # 1. Reconstruct StandardScaler
-            s_data = item["scaler"]
-            scaler = StandardScaler(
-                with_mean=s_data["with_mean"],
-                with_std=s_data["with_std"],
-            )
-            scaler.mean_ = np.array(s_data["mean"], dtype=np.float64)
-            scaler.scale_ = np.array(s_data["scale"], dtype=np.float64)
-            scaler.var_ = np.array(s_data["var"], dtype=np.float64)
-            scaler.n_features_in_ = s_data["n_features_in"]
-
-            # 2. Reconstruct OneClassSVM
-            m_data = item["svm"]
-            svm = OneClassSVM(
-                kernel=m_data["kernel"],
-                degree=m_data["degree"],
-                gamma=m_data["gamma"],
-                coef0=m_data["coef0"],
-                nu=m_data["nu"],
-            )
-            svm.support_vectors_ = np.array(m_data["support_vectors"], dtype=np.float64)
-            svm.dual_coef_ = np.array(m_data["dual_coef"], dtype=np.float64)
-            svm.intercept_ = np.array(m_data["intercept"], dtype=np.float64)
-            svm.support_ = np.array(m_data["support"], dtype=np.int32)
-            svm.n_support_ = np.array(m_data["n_support"], dtype=np.int32)
-            svm._gamma = m_data["gamma_computed"]
-            svm.offset_ = m_data["offset"]
-            svm.n_features_in_ = m_data["n_features_in"]
-            svm.probA_ = np.array(m_data["probA"], dtype=np.float64)
-            svm.probB_ = np.array(m_data["probB"], dtype=np.float64)
-            svm.shape_fit_ = tuple(m_data["shape_fit"])
-            svm._sparse = False
-
-            # 3. Combine scaler and svm into the pipeline
-            trained_models[device_name] = make_pipeline(scaler, svm)
+        for device, item in data.get("models", {}).items():
+            trained_models[device] = FrozenOneClassSVM.from_dict(item)
 
         return cls(
             nu=data["nu"],
@@ -253,7 +244,6 @@ class MLReferenceModel3:
             models=trained_models,
         )
 
-
     def export(self):
         file_path = Directory.EXPORT_MODEL.get_dir() / "svmmodel.json"
 
@@ -262,11 +252,21 @@ class MLReferenceModel3:
             filename=file_path,
         )
 
+        return file_path
 
-    @staticmethod
-    def load_svm_model() -> MLReferenceModel3:
+    @classmethod
+    def load_svm_model(cls) -> "MLReferenceModel3":
+
         file_path = Directory.EXPORT_MODEL.get_dir() / "svmmodel.json"
 
         data = JsonParser.parse(file_path)
-        models = MLReferenceModel3._from_dict(data)
-        return models
+
+        if data is None:
+            raise FileNotFoundError(
+                f"Could not load SVM model: {file_path}"
+            )
+
+        if not isinstance(data, dict):
+            raise ValueError("Invalid SVM model JSON structure")
+
+        return cls._from_dict(data)

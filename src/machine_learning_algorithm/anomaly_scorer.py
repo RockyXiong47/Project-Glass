@@ -85,7 +85,7 @@ class AnomalyScorer:
     def save(self):
         self.model.export()
 
-    def load_from_file(self, file_path: Path):
+    def load_from_file(self):
         self.model = MLReferenceModel3.load_svm_model()
 
     @property
