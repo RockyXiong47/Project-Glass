@@ -1,0 +1,217 @@
+@startuml ProjectGlass_SequenceDiagram
+title Project Glass - Runtime Sequence
+
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 250
+
+actor User
+participant "main.py\nmain()" as Main
+participant Config
+participant View
+participant ViewModel
+participant TrafficRepository as Repo
+participant LogDirectoryReader as Reader
+participant DeviceResolver as Resolver
+participant AnomalyScorer as Scorer
+participant MLReferenceModel3 as Model
+participant FrozenOneClassSVM as SVM
+participant JsonParser as Parser
+participant JsonExporter as Exporter
+
+' =====================================================================
+== 1. Startup (main.py) ==
+
+Main -> Config : Config()
+Main -> Config : load()
+opt config.json exists
+    Config -> Parser : parse(config.json)
+    Parser --> Config : settings dict
+end
+
+Main -> Repo : TrafficRepository()
+Repo -> Resolver : DeviceResolver()
+Main -> Repo : load()
+Repo -> Parser : parse(traffic_objects.json, alert_objects.json, dhcp_resolver.json)
+Parser --> Repo : saved traffic, alerts and resolver data
+Repo -> Resolver : replace overrides, dhcp_names, ip_to_mac in place
+
+Main -> Model : MLReferenceModel3()  (default, untrained)
+Main -> Scorer : AnomalyScorer(model)
+Main -> Scorer : load_from_file()
+opt a saved model (svmmodel.json) exists
+    Scorer -> Model : MLReferenceModel3.load_svm_model()
+    Model -> Parser : parse(svmmodel.json)
+    Parser --> Model : model dict
+    Model -> Model : _from_dict(data)
+    loop each device
+        Model -> SVM : from_dict(item)
+    end
+    Model --> Scorer : loaded model replaces the default
+end
+
+Main -> ViewModel : new ViewModel(config, traffic_repo, anomaly_scorer)
+alt AnomalyScorer passed in
+    ViewModel -> ViewModel : use it as the scorer
+else none passed in
+    ViewModel -> Model : MLReferenceModel3()
+    ViewModel -> Scorer : AnomalyScorer(model)
+end
+ViewModel -> Reader : LogDirectoryReader(zeek_sources(dir), resolver)
+ViewModel -> Reader : LogDirectoryReader(snort_sources(dir), resolver)
+
+opt reader_state.json exists
+    ViewModel -> Parser : parse(reader_state.json)
+    Parser --> ViewModel : saved file offsets per source
+    ViewModel -> Reader : restore_state(state for each source)
+end
+
+ViewModel -> ViewModel : _scan(zeek_directory), _scan(snort_directory)\n(initial folder snapshots)
+
+Main -> View : new View(view_model)
+View -> View : show_traffic()
+View -> ViewModel : get_recent_traffic(1000)
+ViewModel -> Repo : get_recent_traffic(limit)
+Repo --> ViewModel : list of TrafficObject
+ViewModel --> View : list of TrafficObject
+View -> ViewModel : subscribe_data_changed(queue_ui_events)
+ViewModel --> View : unsubscribe callable
+View -> View : after(100 ms, _drain_events)
+
+Main -> ViewModel : start_background_polling()
+note right of ViewModel
+    Starts daemon threads:
+    zeek-polling-thread and snort-polling-thread
+end note
+
+Main -> View : mainloop()
+note right of View
+    The Tk main loop runs until the window is closed.
+    Sections 2 to 4 happen while it is running.
+end note
+
+' =====================================================================
+== 2. Live polling and ingestion (polling threads) ==
+
+loop every poll interval, until stop_event is set
+    ViewModel -> ViewModel : _run_loop(source) calls poll_once(source)
+    ViewModel -> ViewModel : _scan(directory) and build FolderDiff\n(added, removed, modified)
+    ViewModel -> ViewModel : _ingest(source)
+    ViewModel -> Reader : read_new()
+
+    loop each LogSource (dhcp.log before conn.log), each matching file
+        Reader -> Reader : _read_new_lines(path)\nfrom the saved byte offset, complete lines only
+        loop each new line
+            Reader -> Reader : decode(line) gives a record dict
+            Reader -> Resolver : convert(record): learn_dhcp(), learn(ip, mac), resolve(ip)
+            note right of Reader
+                dhcp.log records only teach the resolver.
+                conn.log gives a TrafficObject,
+                Snort alerts give a SnortAlert.
+            end note
+        end
+    end
+    Reader --> ViewModel : list of TrafficObject and SnortAlert
+
+    opt new traffic arrived
+        ViewModel -> Scorer : score(new_traffic)
+        Scorer -> Scorer : add to buffer, _trim(), pick the windows this batch touches
+        Scorer -> Model : score(to_score)
+        Model -> Model : build_windows(traffic, window_seconds)
+        loop each device window with a trained baseline
+            Model -> SVM : decision_function([window_features])
+            SVM --> Model : decision value
+            Model -> Model : anomaly = -decision\nset anomaly_score on each TrafficObject\nWindowScore(..., anomaly > threshold)
+        end
+        Model --> Scorer : list of WindowScore
+        Scorer --> ViewModel : list of WindowScore
+        note right of Scorer : Returns an empty list when no model is loaded.
+        ViewModel -> ViewModel : keep flagged windows in _anomalies
+        ViewModel -> Repo : add_many(traffic)
+    end
+
+    opt new alerts arrived
+        ViewModel -> Repo : add_alerts(alerts)
+    end
+
+    opt new traffic or alerts
+        ViewModel -> View : queue_ui_events(traffic, alerts)
+        note right of View : Called on the polling thread.\nOnly puts the batch on the UI queue (put_nowait).
+    end
+
+    opt FolderDiff has changes
+        ViewModel -> ViewModel : notify folder listeners(source, diff, files)
+    end
+end
+
+' =====================================================================
+== 3. UI refresh (Tk main thread, every 100 ms) ==
+
+loop while the window exists
+    View -> View : _drain_events() calls _process_pending_events()
+    View -> View : get_nowait() from the UI queue, extend _pending_traffic
+    loop up to 200 TrafficObjects per tick
+        View -> ViewModel : row_values(traffic)
+        ViewModel --> View : tuple of display strings
+        View -> View : insert_row(): Treeview.insert at the top,\nsave in _row_objects
+    end
+    View -> View : _trim_table() keeps the newest 1000 rows
+    View -> View : after(100 ms, _drain_events)
+end
+
+User -> View : select a row
+View -> View : on_row_selected(): show traffic.to_dict() in the details label
+
+' =====================================================================
+== 4. Model training (training thread) ==
+
+loop every train_interval_check seconds
+    opt traffic_addition >= 500
+        ViewModel -> Repo : get_all_traffic()
+        Repo --> ViewModel : all TrafficObjects
+        ViewModel -> Scorer : train_scorer_model(traffic_list)
+        Scorer -> Model : train(traffic_objects)
+        Model -> Model : build_windows() and window_features() per device
+        loop each device with at least min_windows windows
+            Model -> Model : fit StandardScaler + OneClassSVM
+        end
+        Model --> Scorer : windows used per device
+        ViewModel -> ViewModel : traffic_addition = 0
+    end
+end
+
+' =====================================================================
+== 5. Shutdown and persistence ==
+
+User -> View : close the window
+View -> View : on_close(): cancel the UI refresh job
+View -> ViewModel : unsubscribe()
+View -> View : destroy(), so mainloop() returns
+
+Main -> ViewModel : shutdown()
+ViewModel -> ViewModel : stop_background_polling()\nset stop_event, join threads (2 s timeout)
+
+ViewModel -> Repo : export()
+Repo -> Resolver : to_dict()
+Resolver --> Repo : overrides, dhcp_names, ip_to_mac
+Repo -> Exporter : export(traffic_objects.json)
+Repo -> Exporter : export(alert_objects.json)
+Repo -> Exporter : export(dhcp_resolver.json)
+
+ViewModel -> Scorer : save()
+Scorer -> Model : export()
+Model -> Model : to_dict() and model_to_dict()
+loop each device model
+    Model -> SVM : from_pipeline(pipeline) if still a sklearn Pipeline, then to_dict()
+    SVM --> Model : scaler and SVM parameters as plain lists
+end
+Model -> Exporter : export(svmmodel.json)
+
+ViewModel -> Exporter : export(reader_state.json)\nfile offsets per source
+note right of Exporter : Each file is written to a .tmp file, then os.replace().
+
+Main -> Config : export()
+Config -> Exporter : export(config.json)
+
+@enduml

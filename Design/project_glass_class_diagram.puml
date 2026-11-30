@@ -1,0 +1,430 @@
+@startuml ProjectGlass_ClassDiagram
+title Project Glass - Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+hide empty members
+
+legend right
+  Hollow diamond (o) = holds a reference it was given
+  Filled diamond (*) = creates and owns
+  Dashed arrow = uses, calls or creates
+  Hollow triangle = inherits
+endlegend
+
+class "customtkinter.CTk" as CTk <<external>>
+
+' =====================================================================
+package "src.view" {
+
+  class View {
+    - view_model : ViewModel
+    - traffic_tree : ttk.Treeview
+    - details_label : CTkLabel
+    - _row_objects : dict[row_id, TrafficObject]
+    - _ui_events : queue.Queue
+    - _pending_traffic : list[TrafficObject]
+    - _drain_job
+    --
+    + create_navigation()
+    + clear_content()
+    + create_treeview(column_config) : Treeview
+    + show_traffic()
+    + show_devices()
+    + show_summary()
+    + show_settings()
+    + insert_row(traffic)
+    + on_row_selected(event)
+    + queue_ui_events(traffic, alerts)
+    - _drain_events()
+    - _process_pending_events()
+    - _trim_table()
+    + on_close()
+  }
+
+  class ViewModel {
+    - _traffic_repo : TrafficRepository
+    - _config : Config
+    - _scorer : AnomalyScorer
+    - _anomalies : deque[WindowScore]
+    - _readers : dict[str, LogDirectoryReader]
+    - _listeners : list
+    - _data_listeners : list
+    - _stop_event : threading.Event
+    - _threads : list[Thread]
+    - _zeek_snapshot, _snort_snapshot : dict[str, tuple[int, int]]
+    + zeek_directory : Path
+    + snort_directory : Path
+    + zeek_poll_interval : int
+    + snort_poll_interval : int
+    + zeek_files, snort_files : list[str]
+    + column_config : dict[str, tuple[str, int]]
+    + train_interval_check : float
+    + traffic_addition : int
+    --
+    + get_recent_traffic(limit) : list[TrafficObject]
+    + get_alerts() : list[SnortAlert]
+    + model_loaded() : bool
+    + get_anomalies() : list[WindowScore]
+    + row_values(traffic) : tuple[str, ...]
+    + subscribe(callback)
+    + subscribe_data_changed(callback) : unsubscribe()
+    + poll_once(source) : FolderDiff
+    + start_background_polling()
+    + stop_background_polling()
+    + shutdown()
+    - _scan(directory) : dict
+    - _ingest(source) : (traffic, alerts)
+    - _notify_data(traffic, alerts)
+    - _run_loop(source, interval)
+    - _train_model(interval)
+    - _restore_reader_state()
+    - _reader_state_path() : Path
+  }
+
+  class FolderDiff <<frozen dataclass>> {
+    + added : list[str]
+    + removed : list[str]
+    + modified : list[str]
+    + has_changes() : bool
+  }
+}
+
+' =====================================================================
+package "src.config" {
+
+  class Config <<dataclass>> {
+    + zeek_log_dir : Path
+    + snort_log_dir : Path
+    + zeek_poll_interval_seconds : int
+    + snort_poll_interval_seconds : int
+    + auto_block : bool
+    --
+    + to_dict() : dict
+    {static} from_dict(data) : Config
+    + load()
+    + export()
+    + set_zeek_log_dir(path)
+    + set_snort_log_dir(path)
+    + set_zeek_poll_interval_seconds(seconds)
+    + set_snort_poll_interval_seconds(seconds)
+    + set_auto_block(flag)
+  }
+}
+
+' =====================================================================
+package "src.object_class" {
+
+  class TrafficObject {
+    + device_name : str | None
+    + source_IP : str
+    + destination_IP : str
+    + source_port : int
+    + destination_port : int
+    + protocol : str
+    + time_stamp : str
+    + out_bound : bool
+    + in_bound : bool
+    + anomaly_score : float
+    --
+    + to_dict() : dict
+    {static} from_dict(data) : TrafficObject
+    + attach_device_name(resolver, local_orig, local_resp) : str
+    + set_anomaly_score(score)
+  }
+
+  class SnortAlert {
+    + message : str
+    + source_IP : str
+    + destination_IP : str
+    + source_port : int
+    + destination_port : int
+    + protocol : str
+    + time_stamp : int
+    + priority : int
+    + classification : str
+    + sid : int
+    + device_name : str
+    --
+    + match_traffic(traffic_objects) : bool
+    + to_dict() : dict
+    {static} from_dict(data) : SnortAlert
+  }
+
+  class TrafficRepository {
+    - _traffic_objects : list[TrafficObject]
+    - _snort_alerts : list[SnortAlert]
+    - _device_resolver : DeviceResolver
+    - _max_traffic : int | None
+    - _max_alerts : int | None
+    - _lock : threading.Lock
+    --
+    + device_resolver : DeviceResolver
+    + add(traffic)
+    + add_many(traffic_objects)
+    + add_alert(alert)
+    + add_alerts(alerts)
+    + get_all_traffic() : list[TrafficObject]
+    + get_recent_traffic(limit) : list[TrafficObject]
+    + get_by_device(device_name) : list[TrafficObject]
+    + get_by_source(source_ip) : list[TrafficObject]
+    + get_alerts() : list[SnortAlert]
+    + count() : int
+    + count_alerts() : int
+    + clear()
+    + clear_alerts()
+    + export()
+    + load()
+  }
+
+  class DeviceResolver {
+    + overrides : dict
+    + dhcp_names : dict[mac, hostname]
+    + ip_to_mac : dict[ip, mac]
+    --
+    {static} from_dhcp_log(path, overrides) : DeviceResolver
+    + refresh(dhcp_log_path)
+    + learn_dhcp(record)
+    + learn(ip, mac)
+    + resolve(ip, mac) : str
+    + to_dict() : dict
+    {static} from_dict(data) : DeviceResolver
+    + export()
+  }
+}
+
+' =====================================================================
+package "src.parser_exporter" {
+
+  class JsonParser {
+    {static} parse(file_name) : Any
+  }
+
+  class JsonExporter {
+    {static} export(data, filename)
+  }
+
+  class LogDirectoryReader {
+    + sources : list[LogSource]
+    + resolver : DeviceResolver
+    + from_start : bool
+    + chunk_bytes : int
+    - _state : dict[Path, tuple[inode, offset]]
+    --
+    + state : dict[str, list[int]]
+    + restore_state(state)
+    + read_new() : list
+    - _read_new_lines(path) : list[bytes]
+  }
+
+  class LogSource <<frozen dataclass>> {
+    + name : str
+    + directory : Path
+    + file_pattern : str
+    + convert : Converter
+    + decode : Callable
+  }
+
+  class ZeekLineDecoder {
+    - _headers : dict[Path, dict]
+    - _path : Path
+    --
+    + start_file(path)
+    + call(line) : dict | None  (makes the decoder callable)
+  }
+
+  class log_sources <<module>> {
+    + zeek_sources(directory) : list[LogSource]
+    + snort_sources(directory) : list[LogSource]
+    + dhcp_record(record, resolver)
+    + zeek_conn_record(record, resolver) : TrafficObject
+    + snort_alert_record(record, resolver) : SnortAlert
+    + snort_fast_record(record, resolver) : SnortAlert
+    + decode_snort_fast(line) : dict | None
+  }
+
+  class zeek_parser <<module>> {
+    + parse_lines(lines, use_utc) : (records, bad_lines)
+    + read_header_line(line, header)
+    + convert_value(raw, zeek_type, header)
+  }
+
+  class snort_parser <<module>> {
+    + parse_fast(line, default_year) : dict
+    + parse_json_line(line, default_year) : dict
+    + parse_lines(lines, default_year) : (records, bad_lines)
+  }
+
+  class snort_to_alerts <<module>> {
+    + record_to_alert(record) : SnortAlert
+    + records_to_alerts(records) : list[SnortAlert]
+    + alerts_from_log(path, default_year)
+  }
+
+  class zeek_to_traffic <<module>> {
+    + record_to_traffic(record, resolver, networks) : TrafficObject
+    + records_to_traffic(records, resolver, home_networks)
+  }
+}
+
+' =====================================================================
+package "src.machine_learning_algorithm" {
+
+  class AnomalyScorer {
+    + model : MLReferenceModel3
+    + buffer_minutes : int
+    - _buffer : list[TrafficObject]
+    - _lock : threading.Lock
+    --
+    {static} load(buffer_minutes) : AnomalyScorer
+    + save()
+    + load_from_file()
+    + is_ready : bool
+    + score(new_traffic) : list[WindowScore]
+    + train_scorer_model(traffic_objects)
+    - _trim()
+  }
+
+  class MLReferenceModel3 {
+    + nu : float
+    + gamma
+    + window_seconds : int
+    + min_windows : int
+    + time_of_day : bool
+    + threshold : float
+    + models : dict[str, Pipeline or FrozenOneClassSVM]
+    --
+    + train(traffic_objects) : dict[str, int]
+    + score(traffic_objects) : list[WindowScore]
+    + model_to_dict() : dict
+    + to_dict() : dict
+    + export() : Path
+    {static} load_svm_model() : MLReferenceModel3
+    {static} _from_dict(data) : MLReferenceModel3
+  }
+
+  class FrozenOneClassSVM {
+    + mean : ndarray
+    + scale : ndarray
+    + support_vectors : ndarray
+    + dual_coef : ndarray
+    + intercept : float
+    + gamma : float
+    --
+    {static} from_pipeline(pipeline) : FrozenOneClassSVM
+    + decision_function(X) : ndarray
+    + to_dict() : dict
+    {static} from_dict(data) : FrozenOneClassSVM
+  }
+
+  class WindowScore <<frozen dataclass>> {
+    + device_name : str
+    + window_start : int
+    + anomaly_score : float
+    + is_anomaly : bool
+  }
+
+  class features <<module>> {
+    + build_windows(traffic_objects, window_seconds)
+    + window_features(start, items, time_of_day)
+  }
+}
+
+class main <<module>> {
+  + main()
+}
+
+enum Directory {
+  EXPORT_LOG
+  EXPORT_ALERTS
+  EXPORT_DEVICE_NAME
+  EXPORT_MODEL
+  EXPORT_CONFIG
+  get_dir() : Path
+}
+
+' =====================================================================
+' Relationships
+' =====================================================================
+
+' --- Entry point (main.py) ---
+main ..> Config : creates, load(), export()
+main ..> TrafficRepository : creates, load()
+main ..> AnomalyScorer : creates, load_from_file()
+main ..> MLReferenceModel3 : creates default model
+main ..> ViewModel : creates, start_background_polling(), shutdown()
+main ..> View : creates, mainloop()
+
+' --- View layer ---
+View --|> CTk
+View --> ViewModel : view_model
+View ..> TrafficObject : displays rows
+
+' --- ViewModel ---
+ViewModel o--> Config : _config
+ViewModel o--> TrafficRepository : _traffic_repo
+ViewModel o--> AnomalyScorer : _scorer
+ViewModel *--> "2" LogDirectoryReader : _readers\n(zeek, snort)
+ViewModel o--> "0..1000" WindowScore : _anomalies
+ViewModel ..> FolderDiff : creates
+ViewModel ..> MLReferenceModel3 : default scorer model
+ViewModel ..> log_sources : zeek_sources()\nsnort_sources()
+ViewModel ..> JsonParser : reader_state.json
+ViewModel ..> JsonExporter : reader_state.json
+ViewModel ..> TrafficObject : ingests
+ViewModel ..> SnortAlert : ingests
+
+' --- Config ---
+Config ..> JsonParser
+Config ..> JsonExporter
+
+' --- Repository and domain objects ---
+TrafficRepository *--> DeviceResolver : _device_resolver
+TrafficRepository o--> "0..*" TrafficObject
+TrafficRepository o--> "0..*" SnortAlert
+TrafficRepository ..> JsonParser
+TrafficRepository ..> JsonExporter
+TrafficObject ..> DeviceResolver : attach_device_name()
+SnortAlert ..> TrafficObject : match_traffic()
+DeviceResolver ..> JsonExporter
+
+' --- Log reading ---
+LogDirectoryReader o--> "1..*" LogSource : sources
+LogDirectoryReader --> DeviceResolver : resolver\n(shared with repository)
+LogSource ..> ZeekLineDecoder : decode (Zeek sources)
+LogSource ..> log_sources : convert functions
+log_sources ..> LogSource : builds
+log_sources ..> ZeekLineDecoder : creates
+log_sources ..> DeviceResolver : learn() / resolve()
+log_sources ..> TrafficObject : creates
+log_sources ..> SnortAlert : creates
+log_sources ..> snort_parser
+log_sources ..> snort_to_alerts
+ZeekLineDecoder ..> zeek_parser
+snort_to_alerts ..> snort_parser
+snort_to_alerts ..> SnortAlert : creates
+zeek_to_traffic ..> zeek_parser : parsed records
+zeek_to_traffic ..> TrafficObject : creates
+zeek_to_traffic ..> DeviceResolver
+
+' --- Machine learning ---
+AnomalyScorer o--> MLReferenceModel3 : model
+AnomalyScorer ..> features : build_windows()
+AnomalyScorer ..> TrafficObject : buffers
+MLReferenceModel3 *--> "0..*" FrozenOneClassSVM : models\n(one per device)
+MLReferenceModel3 ..> WindowScore : creates
+MLReferenceModel3 ..> features
+MLReferenceModel3 ..> TrafficObject : sets anomaly_score
+MLReferenceModel3 ..> JsonParser
+MLReferenceModel3 ..> JsonExporter
+
+
+
+
+note bottom of zeek_to_traffic
+  Offline helper for building training data from conn.log.
+  The live ViewModel uses log_sources instead.
+end note
+
+@enduml
