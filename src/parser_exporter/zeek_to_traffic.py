@@ -22,8 +22,8 @@ IP address, such as "Unknown (192.168.10.5)".
 import ipaddress
 from datetime import datetime
 
-from src.object_class.dhcp_resolver import DeviceResolver
-from src.object_class.TrafficObject import TrafficObject
+from object_class.dhcp_resolver import DeviceResolver
+from object_class.TrafficObject import TrafficObject
 
 # The format build_windows() in features.py expects.
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"

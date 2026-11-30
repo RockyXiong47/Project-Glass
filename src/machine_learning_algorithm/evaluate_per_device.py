@@ -28,7 +28,7 @@ from parser_exporter.zeek_to_traffic import (
     DEFAULT_HOME_NETWORKS,
     records_to_traffic,
 )
-from src.machine_learning_algorithm.cicids_labels import (
+from machine_learning_algorithm.cicids_labels import (
     BENIGN,
     UTC_OFFSET_HOURS,
     label_records,

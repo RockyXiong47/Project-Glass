@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.Directory import Directory
-from src.parser_exporter.json_exporter import JsonExporter
-from src.parser_exporter.json_parser import JsonParser
+from Directory import Directory
+from parser_exporter.json_exporter import JsonExporter
+from parser_exporter.json_parser import JsonParser
 
 
 @dataclass
