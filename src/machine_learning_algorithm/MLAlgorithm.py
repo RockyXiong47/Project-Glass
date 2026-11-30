@@ -19,7 +19,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import OneClassSVM
 
-from src.Directory import Directory
+from Directory import Directory
 
 
 class AnomalyModel:

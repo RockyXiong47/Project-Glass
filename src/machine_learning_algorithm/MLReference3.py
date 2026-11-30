@@ -7,10 +7,10 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import OneClassSVM
 
-from src.Directory import Directory
-from src.machine_learning_algorithm.features import build_windows, window_features
-from src.parser_exporter.json_exporter import JsonExporter
-from src.parser_exporter.json_parser import JsonParser
+from Directory import Directory
+from machine_learning_algorithm.features import build_windows, window_features
+from parser_exporter.json_exporter import JsonExporter
+from parser_exporter.json_parser import JsonParser
 
 
 @dataclass(frozen=True)

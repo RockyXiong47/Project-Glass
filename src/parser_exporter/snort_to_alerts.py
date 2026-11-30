@@ -24,8 +24,8 @@ Field mapping:
 
 from datetime import datetime
 
-from src.object_class.TrafficObject import SnortAlert
-from src.parser_exporter import snort_parser
+from object_class.TrafficObject import SnortAlert
+from parser_exporter import snort_parser
 
 MISSING = -1  # SnortAlert's value for a number the alert didn't include
 

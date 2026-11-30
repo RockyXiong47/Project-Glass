@@ -20,18 +20,18 @@ import argparse
 import sys
 from collections import Counter
 
+from machine_learning_algorithm.features import build_windows
+from machine_learning_algorithm.MLReference3 import MLReferenceModel3
+from machine_learning_algorithm.per_device_iso_forest import PerDeviceIsoForest
+from machine_learning_algorithm.train import detection_report, load_connections
+from parser_exporter.zeek_to_traffic import (
+    DEFAULT_HOME_NETWORKS,
+    records_to_traffic,
+)
 from src.machine_learning_algorithm.cicids_labels import (
     BENIGN,
     UTC_OFFSET_HOURS,
     label_records,
-)
-from src.machine_learning_algorithm.features import build_windows
-from src.machine_learning_algorithm.MLReference3 import MLReferenceModel3
-from src.machine_learning_algorithm.per_device_iso_forest import PerDeviceIsoForest
-from src.machine_learning_algorithm.train import detection_report, load_connections
-from src.parser_exporter.zeek_to_traffic import (
-    DEFAULT_HOME_NETWORKS,
-    records_to_traffic,
 )
 
 CICIDS_HOME_NETWORK = "192.168.10.0/24"

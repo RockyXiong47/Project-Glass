@@ -25,10 +25,10 @@ from threading import Lock
 
 import joblib
 
-from src.Directory import Directory
-from src.machine_learning_algorithm.features import build_windows
-from src.machine_learning_algorithm.MLReference3 import MLReferenceModel3
-from src.object_class.TrafficObject import TrafficObject
+from Directory import Directory
+from machine_learning_algorithm.features import build_windows
+from machine_learning_algorithm.MLReference3 import MLReferenceModel3
+from object_class.TrafficObject import TrafficObject
 
 MODEL_FILE_NAME = "per_device_model.joblib"
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"

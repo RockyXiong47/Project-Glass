@@ -3,7 +3,7 @@ from tkinter import ttk
 
 import customtkinter as ctk
 
-from src.view.ViewModel import ViewModel
+from view.ViewModel import ViewModel
 
 MAX_TABLE_ROWS = 1000   # oldest rows are dropped past this
 EVENTS_PER_TICK = 200   # batches handled per UI tick, so one tick stays short

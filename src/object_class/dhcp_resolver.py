@@ -4,8 +4,8 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
-from src.Directory import Directory
-from src.parser_exporter.json_exporter import JsonExporter
+from Directory import Directory
+from parser_exporter.json_exporter import JsonExporter
 
 
 def read_json_lines(path:str | Path) -> Iterator[dict]:

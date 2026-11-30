@@ -1,8 +1,8 @@
+from config.Config import Config
 from machine_learning_algorithm.anomaly_scorer import AnomalyScorer
-from src.config.Config import Config
-from src.object_class.TrafficRepository import TrafficRepository
-from src.view.View import View
-from src.view.ViewModel import ViewModel
+from object_class.TrafficRepository import TrafficRepository
+from view.View import View
+from view.ViewModel import ViewModel
 
 
 def main():

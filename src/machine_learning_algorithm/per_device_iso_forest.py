@@ -25,9 +25,9 @@ from pathlib import Path
 import joblib
 from sklearn.ensemble import IsolationForest
 
-from src.Directory import Directory
-from src.machine_learning_algorithm.features import build_windows, window_features
-from src.machine_learning_algorithm.MLReference3 import WindowScore
+from Directory import Directory
+from machine_learning_algorithm.features import build_windows, window_features
+from machine_learning_algorithm.MLReference3 import WindowScore
 
 
 class PerDeviceIsoForest:

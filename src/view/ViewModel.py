@@ -6,16 +6,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.config.Config import Config
-from src.Directory import Directory
-from src.machine_learning_algorithm.anomaly_scorer import AnomalyScorer
-from src.machine_learning_algorithm.MLReference3 import MLReferenceModel3
-from src.object_class.TrafficObject import SnortAlert, TrafficObject
-from src.object_class.TrafficRepository import TrafficRepository
-from src.parser_exporter.json_exporter import JsonExporter
-from src.parser_exporter.json_parser import JsonParser
-from src.parser_exporter.log_directory_reader import LogDirectoryReader
-from src.parser_exporter.log_sources import snort_sources, zeek_sources
+from config.Config import Config
+from Directory import Directory
+from machine_learning_algorithm.anomaly_scorer import AnomalyScorer
+from machine_learning_algorithm.MLReference3 import MLReferenceModel3
+from object_class.TrafficObject import SnortAlert, TrafficObject
+from object_class.TrafficRepository import TrafficRepository
+from parser_exporter.json_exporter import JsonExporter
+from parser_exporter.json_parser import JsonParser
+from parser_exporter.log_directory_reader import LogDirectoryReader
+from parser_exporter.log_sources import snort_sources, zeek_sources
 
 logger = logging.getLogger(__name__)
 

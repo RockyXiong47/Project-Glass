@@ -19,10 +19,10 @@ resolver is used), so train on logs from the network the app will watch.
 import argparse
 import sys
 
-from src.machine_learning_algorithm.anomaly_scorer import save_model
-from src.machine_learning_algorithm.evaluate_per_device import build_model
-from src.machine_learning_algorithm.train import load_connections
-from src.parser_exporter.zeek_to_traffic import (
+from machine_learning_algorithm.anomaly_scorer import save_model
+from machine_learning_algorithm.evaluate_per_device import build_model
+from machine_learning_algorithm.train import load_connections
+from parser_exporter.zeek_to_traffic import (
     DEFAULT_HOME_NETWORKS,
     records_to_traffic,
 )

@@ -22,6 +22,8 @@ from collections import Counter
 
 import numpy as np
 
+from machine_learning_algorithm.MLAlgorithm import O_C_SVM, Iso_Forest
+from parser_exporter import zeek_parser
 from src.machine_learning_algorithm.cicids_labels import (
     BENIGN,
     UTC_OFFSET_HOURS,
@@ -31,8 +33,6 @@ from src.machine_learning_algorithm.connection_features import (
     extract_features,
     is_connection,
 )
-from src.machine_learning_algorithm.MLAlgorithm import O_C_SVM, Iso_Forest
-from src.parser_exporter import zeek_parser
 
 MODELS = {"ocsvm": O_C_SVM, "iso_forest": Iso_Forest}
 

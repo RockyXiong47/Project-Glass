@@ -2,10 +2,10 @@ import ipaddress
 from datetime import datetime
 from pathlib import Path
 
-from src.object_class.TrafficObject import SnortAlert, TrafficObject
-from src.parser_exporter import snort_parser, zeek_parser
-from src.parser_exporter.log_directory_reader import LogSource, decode_json
-from src.parser_exporter.snort_to_alerts import record_to_alert
+from object_class.TrafficObject import SnortAlert, TrafficObject
+from parser_exporter import snort_parser, zeek_parser
+from parser_exporter.log_directory_reader import LogSource, decode_json
+from parser_exporter.snort_to_alerts import record_to_alert
 
 
 def _is_private(ip) -> bool:
